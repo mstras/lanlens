@@ -3,6 +3,7 @@ name: Build & release
 # Every push to main builds everything. When VERSION names a version that has no
 # tag yet, the run also tags it (vX.Y.Z), publishes the Docker image under that
 # version and creates a GitHub release using docs/releases/vX.Y.Z.md as the notes.
+# Put [republish] in a commit message to rebuild and re-upload an existing release.
 
 on:
   push:
@@ -27,7 +28,10 @@ jobs:
           V=$(tr -d ' \n' < VERSION)
           echo "semver=$V" >> "$GITHUB_OUTPUT"
           echo "tag=v$V" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null; then
+          REPUBLISH=${{ contains(github.event.head_commit.message, '[republish]') }}
+          if [ "$REPUBLISH" = true ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"; echo "re-publishing v$V assets"
+          elif git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null; then
             echo "release=false" >> "$GITHUB_OUTPUT"; echo "v$V already released; build only"
           else
             test -f "docs/releases/v$V.md" || { echo "::error::missing docs/releases/v$V.md"; exit 1; }
@@ -110,9 +114,9 @@ jobs:
           sed "s/VERSION/${SV}/g" packaging/macos/Info.plist > dist/LANLens.app/Contents/Info.plist
           # Ad-hoc signature. For no Gatekeeper warning, import a Developer ID cert and notarize here.
           codesign --force --deep -s - dist/LANLens.app
-          cd dist && ditto -c -k --keepParent LANLens.app LANLens-macos-universal.zip
+          cd dist && ditto -c -k --keepParent LANLens.app LANLens-Desktop-macos-universal.zip
       - uses: actions/upload-artifact@v4
-        with: { name: desktop-macos, path: dist/LANLens-macos-universal.zip }
+        with: { name: desktop-macos, path: dist/LANLens-Desktop-macos-universal.zip }
 
   desktop-windows:
     needs: [version, test]
@@ -127,7 +131,7 @@ jobs:
         run: |
           mkdir -p dist
           CGO_ENABLED=1 go build -tags desktop -trimpath -ldflags "-s -w -H windowsgui -X main.version=$V" \
-            -o dist/LANLens-windows-amd64.exe ./cmd/lanlens-desktop
+            -o dist/LANLens-Desktop-windows-amd64.exe ./cmd/lanlens-desktop
       - uses: actions/upload-artifact@v4
         with: { name: desktop-windows, path: dist/* }
 
@@ -144,7 +148,7 @@ jobs:
         run: |
           mkdir -p dist
           CGO_ENABLED=1 go build -tags desktop -trimpath -ldflags "-s -w -X main.version=$V" \
-            -o dist/LANLens-linux-amd64 ./cmd/lanlens-desktop
+            -o dist/LANLens-Desktop-linux-amd64 ./cmd/lanlens-desktop
       - uses: actions/upload-artifact@v4
         with: { name: desktop-linux, path: dist/* }
 
