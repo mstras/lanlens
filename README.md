@@ -1,0 +1,103 @@
+# 🔭 LANLens
+
+A self-hosted, multi-site Fing replacement. Install the app at each location (your apartment, your office) and see and control **every** network from any of them, with a hub on your server tying them together.
+
+```
+            ┌───────────────── Hub (Docker on server) ─────────────────┐
+            │  all sites · people · history · AI identification · alerts │
+            │  + built-in agent for the network it runs on               │
+            └───────────────▲────────────────────────────▲───────────────┘
+                            │ wss (outbound only)        │
+                 ┌──────────┴─────────┐       ┌──────────┴─────────┐
+                 │ LANLens app        │       │ LANLens app        │
+                 │ (Office Mac/PC)    │       │ (any other site)   │
+                 └────────────────────┘       └────────────────────┘
+```
+
+- **Every agent is a full app.** It scans its own network and, once linked, shows all sites. Its UI requests are tunnelled to the hub over the agent's WebSocket, so only one path needs to be reachable.
+- **Commands go to the right place.** Ping, port scan and Wake-on-LAN on an office device run on the office agent, even when you click from home.
+- **Offline-tolerant.** If the hub is unreachable, an agent keeps scanning and shows its own network with the names and owners it last received. It queues up to ~1 hour of sweeps and replays them when the hub comes back.
+- **People follow you between sites.** "Alex · at Office", with arrive/leave events and alerts. Phones and watches outrank laptops, and a person stays at a site as long as any of their devices is still there, so location doesn't flap.
+- **The same device at two sites** (your laptop) inherits its name, type and owner. Phones use a different private MAC on each Wi-Fi network, so assign those once per site.
+
+## Features
+
+ARP discovery (raw sockets when privileged, unprivileged fallback otherwise) · offline OUI vendor database · reverse DNS via your router · mDNS/Bonjour and UPnP/SSDP fingerprinting · TCP port scan with banners and HTTP titles · ping · Wake-on-LAN · device types · AI identification (make, model, OS, software) via Gemini, OpenAI, Anthropic or Ollama · people and location · alerts · activity timeline · CSV export.
+
+## 1. Hub (server)
+
+```bash
+docker compose up -d        # see docker-compose.yml
+```
+
+`network_mode: host` + `NET_RAW` let the hub's built-in agent scan the apartment LAN. Set `SITE_NAME` (e.g. `Apartment`).
+
+### Expose it through Pangolin
+Publish `http://<server-ip>:8484` (e.g. `lanlens.example.com`). Keep SSO on for the UI, but **add a bypass rule for the path `/api/agent/*`**. Agents authenticate there with their own per-agent keys, and that path is the only one they use.
+
+## 2. Add a site
+
+In the hub UI open **Sites → + Add site**, name it (e.g. `Office`) and copy the one-time token. Then, at that location, do one of:
+
+- **Desktop app** (Mac/Windows/Linux): open LANLens and click **Standalone · connect to hub**, then paste the hub URL and token.
+- **Headless** (a Pi, a NUC, a server):
+  ```bash
+  lanlens agent --hub https://lanlens.example.com --token lle_…
+  sudo lanlens service install        # keep it running at boot
+  ```
+
+The token is exchanged for a long-lived agent key and can't be reused. Removing a site revokes its agent.
+
+### Scan quality and admin rights
+| OS | App (no admin) | Background service |
+|---|---|---|
+| macOS | ARP-cache mode: works, but devices that leave are noticed more slowly | BPF raw ARP (LaunchDaemon, root) |
+| Windows | `SendARP` API: full quality, no driver needed | Scheduled task as SYSTEM, runs before login |
+| Linux | ARP-cache mode | Raw ARP via systemd with `CAP_NET_RAW` |
+
+The app shows a **"Limited scan mode → Install background scanner"** banner. Clicking it asks for your password or UAC once, copies the app's link and history into the service, and from then on the window talks to the service at `127.0.0.1:8484`.
+
+## Configuration (environment)
+
+| Variable | Default | |
+|---|---|---|
+| `PORT` / `LISTEN` | `8484` / `127.0.0.1:8484` | Hub port / agent listen address. Agents stay loopback-only unless you change it |
+| `SITE_NAME` | `Home` | Name of the hub's own network |
+| `LOCAL_SCAN` | `true` | Set to `false` for a hub that only aggregates |
+| `SCAN_INTERVAL` | `120` | Seconds between sweeps |
+| `SCAN_SUBNETS` | auto | Comma-separated CIDRs |
+| `OFFLINE_AFTER` | `3` | Missed sweeps before a device is offline |
+| `ARP_TIMEOUT` / `ARP_RETRIES` | `2` / `2` | |
+| `DNS_SERVER` | gateway | For reverse lookups |
+| `PERSON_AWAY_AFTER` | `900` | Seconds unseen before someone is "away" |
+| `AI_PROVIDER` | — | `gemini`, `openai`, `anthropic`, `ollama` |
+| `AI_API_KEY` / `AI_MODEL` / `AI_BASE_URL` | | Default models: `gemini-3.5-flash-lite`, `claude-haiku-5-5`, `gpt-5-mini`, `qwen3:8b` |
+| `AI_AUTO_IDENTIFY` / `AI_AUTO_DELAY` / `AI_AUTO_PER_CYCLE` | `true` / `600` / `3` | Auto-identify new devices once passive evidence has arrived |
+| `AI_AUTO_PORTSCAN` | `true` | Quick port scan before identifying |
+| `AI_MIN_CONFIDENCE` | `0.5` | Below this, results are shown but not applied |
+| `ALERT_URLS` | — | Comma-separated, see below |
+| `ALERT_ON_NEW` / `ALERT_ON_WATCHED` / `ALERT_ON_PERSON` / `ALERT_ON_IP_CHANGE` | `true`/`true`/`true`/`false` | |
+| `EVENT_RETENTION_DAYS` | `90` | |
+| `AUTH_USER` / `AUTH_PASS` | — | Optional basic auth for the hub UI (`/api/agent/*` is exempt) |
+| `LANLENS_SIMULATE` | — | Path to a JSON file describing a fake network (demos and testing) |
+
+AI and alerts run on the hub for all sites, so agents need no keys. A standalone agent (never linked) can use them itself.
+
+### Alert URLs
+`https://chat.googleapis.com/v1/spaces/…` or `gchat://SPACE/KEY/TOKEN` (Google Chat) · Discord / Slack webhook URLs · `ntfy://ntfy.sh/topic` · `gotify://host/TOKEN` · `pushover://USER@TOKEN` · `webhook+https://host/path` (generic JSON) · `smtp://user:pass@smtp.gmail.com:587/?from=a@x&to=b@y`
+
+## Security
+- Agent ↔ hub: outbound WebSocket. Each agent gets a random key (only its SHA-256 is stored), revocable by removing the site.
+- Only fingerprint data (the MAC **prefix**, hostnames, mDNS/UPnP records, port banners) is sent to the AI provider. Use `ollama` to keep everything local.
+- The local app API listens on loopback, rejects foreign `Host` headers (DNS rebinding), and requires an `X-LANLens` header on writes (CSRF).
+
+## Building
+
+```bash
+go build ./cmd/lanlens                                   # CLI: hub + headless agent, CGO-free
+CGO_ENABLED=1 go build -tags desktop ./cmd/lanlens-desktop  # desktop app (needs a native WebView)
+```
+
+`.github/workflows/release.yml` builds the GHCR image (amd64/arm64), CLI binaries for 7 platforms, a universal macOS `LANLens.app`, Windows `LANLens.exe` and a Linux GTK build. Tag `v*` to publish a GitHub release.
+
+macOS builds are ad-hoc signed. The first launch needs right-click → Open, unless you add a Developer ID certificate and notarization to the workflow.

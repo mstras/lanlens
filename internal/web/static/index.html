@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LANLens</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%27.9em%27 font-size=%2790%27>🔭</text></svg>">
+<style>
+
+:root{
+  --bg:#0d1117;--panel:#151b23;--panel2:#1b222c;--line:#262f3b;--text:#e6edf3;--muted:#8b98a8;
+  --accent:#3b82f6;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--violet:#a78bfa;
+  --r:10px;font-synthesis:none
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:7px 12px}
+button:hover{border-color:#3a4656}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{color:var(--red)}
+button:disabled{opacity:.5;cursor:default}
+header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(13,17,23,.92);backdrop-filter:blur(8px);z-index:5;flex-wrap:wrap}
+.brand{font-weight:700;font-size:17px;letter-spacing:.2px;display:flex;gap:8px;align-items:center}
+.netinfo{color:var(--muted);font-size:12.5px;display:flex;gap:14px;flex-wrap:wrap}
+.netinfo b{color:var(--text);font-weight:500}
+.spacer{flex:1}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:18px 22px 6px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;cursor:pointer}
+.stat:hover{border-color:#3a4656}
+.stat .n{font-size:24px;font-weight:650}
+.stat .l{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:4px;padding:10px 22px 0}
+.tab{background:none;border:none;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);padding:8px 10px}
+.tab.on{color:var(--text);border-color:var(--accent)}
+.toolbar{display:flex;gap:10px;padding:12px 22px;flex-wrap:wrap;align-items:center}
+.toolbar input[type=search]{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:none;border-radius:0;background:var(--panel);color:var(--muted)}
+.seg button.on{background:var(--panel2);color:var(--text)}
+select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+main{padding:0 22px 40px}
+table{width:100%;border-collapse:collapse}
+th{font-weight:500;color:var(--muted);font-size:12px;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--panel)}
+tr.off{opacity:.55}
+.dev{display:flex;align-items:center;gap:10px}
+.ico{width:34px;height:34px;border-radius:9px;background:var(--panel2);display:grid;place-items:center;font-size:17px;flex:none;position:relative}
+.ico .dot{position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg);background:#4b5563}
+.ico .dot.on{background:var(--green)}
+.nm{font-weight:550}
+.sub{color:var(--muted);font-size:12px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.badge{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:5px;margin-left:6px;vertical-align:1px;letter-spacing:.3px}
+.b-new{background:rgba(245,158,11,.15);color:var(--amber)}
+.b-watch{background:rgba(167,139,250,.15);color:var(--violet)}
+.b-rnd{background:rgba(139,152,168,.15);color:var(--muted)}
+.b-self{background:rgba(59,130,246,.15);color:#93c5fd}
+.empty{color:var(--muted);text-align:center;padding:60px 0}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:9}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:var(--panel);border-left:1px solid var(--line);z-index:10;transform:translateX(100%);transition:transform .18s ease;overflow-y:auto}
+.drawer.open{transform:none}.drawer.open+.scrim,.scrim.show{display:block}
+.dh{display:flex;gap:12px;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:1}
+.dh .ico{width:44px;height:44px;font-size:22px}
+.dh h2{margin:0;font-size:17px}
+.sec{padding:16px 20px;border-bottom:1px solid var(--line)}
+.sec h3{margin:0 0 10px;font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 10px}
+.kv div:nth-child(odd){color:var(--muted)}
+.form{display:grid;gap:10px}
+.form label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.form input,.form select,.form textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--text)}
+.checks{display:flex;gap:18px}
+.checks label{display:flex;gap:6px;align-items:center;color:var(--text);font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.ports td{padding:6px 8px}
+.ev{display:flex;gap:10px;padding:6px 0;font-size:13px}
+.ev .t{color:var(--muted);width:120px;flex:none;font-size:12px}
+.k-new{color:var(--amber)}.k-online{color:var(--green)}.k-offline{color:var(--red)}.k-ip_change{color:#93c5fd}.k-portscan,.k-wake{color:var(--violet)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:9px;z-index:20;display:none}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+.err{color:var(--red);font-size:12.5px;padding:0 22px}
+.uptime{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin-top:4px}
+.uptime i{display:block;height:100%;background:var(--green)}
+.av{width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:13px;font-weight:600;color:#fff;flex:none}
+.owner{display:inline-flex;align-items:center;gap:7px}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding:6px 0 20px}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;display:grid;gap:12px}
+.pcard:hover{border-color:#3a4656}
+.pcard .top{display:flex;gap:12px;align-items:center}
+.pcard .av{width:46px;height:46px;font-size:22px}
+.pcard h4{margin:0;font-size:15px}
+.pill{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px}
+.home{background:rgba(34,197,94,.15);color:var(--green)}.away{background:rgba(139,152,168,.15);color:var(--muted)}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{background:var(--panel2);border-radius:7px;padding:3px 7px;font-size:12px;display:flex;gap:4px;align-items:center}
+.chip.off{opacity:.5}
+.ai{background:linear-gradient(135deg,rgba(167,139,250,.10),rgba(59,130,246,.08));border:1px solid rgba(167,139,250,.25);border-radius:10px;padding:12px 14px}
+.conf{height:5px;border-radius:3px;background:var(--panel2);overflow:hidden;margin:4px 0 2px;width:140px;display:inline-block;vertical-align:middle}
+.conf i{display:block;height:100%;background:var(--violet)}
+details summary{cursor:pointer;color:var(--muted);font-size:12.5px;margin-top:10px}
+pre.ev{white-space:pre-wrap;word-break:break-word;font-size:11.5px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:320px;overflow:auto;margin:8px 0 0}
+.modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.5);z-index:30}
+.modal.show{display:grid}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(380px,92vw);display:grid;gap:12px}
+.modal h3{margin:0}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+.sw.on{border-color:#fff}
+.k-arrived{color:var(--green)}.k-left{color:var(--muted)}.k-identified{color:var(--violet)}
+@media (max-width:760px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .hide-sm{display:none}
+}
+.sitesel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-weight:550}
+.linkchip{font-size:12px;padding:4px 10px;border-radius:20px;border:1px solid var(--line);cursor:pointer;display:inline-flex;gap:6px;align-items:center;background:var(--panel)}
+.linkchip .d{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.linkchip.ok .d{background:var(--green)}.linkchip.warn .d{background:var(--amber)}.linkchip.bad .d{background:var(--red)}
+.banner{margin:12px 22px 0;padding:10px 14px;border-radius:10px;border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.08);display:flex;gap:12px;align-items:center;font-size:13px}
+.banner.info{border-color:rgba(59,130,246,.35);background:rgba(59,130,246,.08)}
+.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;padding:6px 0 20px}
+.scard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px}
+.scard h4{margin:0;font-size:15px;display:flex;gap:8px;align-items:center}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;word-break:break-all;user-select:all}
+.k-arrived{color:var(--green)}.k-left{color:var(--muted)}.k-identified{color:var(--violet)}
+.unk{color:var(--amber)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🔭 LANLens</div>
+  <select class="sitesel" id="siteSel" onchange="setSite(this.value)"></select>
+  <div class="netinfo" id="netinfo"></div>
+  <div class="spacer"></div>
+  <span id="linkChip"></span>
+  <span class="sub" id="scaninfo"></span>
+  <button class="primary" id="scanBtn" onclick="scanNow()">Scan now</button>
+</header>
+<div id="banners"></div>
+<div class="err" id="err"></div>
+<section class="stats">
+  <div class="stat" onclick="setFilter('online')"><div class="n" id="sOnline">–</div><div class="l">Online now</div></div>
+  <div class="stat" onclick="setFilter('all')"><div class="n" id="sTotal">–</div><div class="l">Devices seen</div></div>
+  <div class="stat" onclick="setFilter('unknown')"><div class="n" id="sUnknown">–</div><div class="l">Not yet recognized</div></div>
+  <div class="stat" onclick="setTab('people')"><div class="n" id="sHome">–</div><div class="l" id="sHomeL">People here</div></div>
+</section>
+<nav class="tabs">
+  <button class="tab on" data-tab="devices" onclick="setTab('devices')">Devices</button>
+  <button class="tab" data-tab="people" onclick="setTab('people')">People</button>
+  <button class="tab" data-tab="sites" onclick="setTab('sites')">Sites</button>
+  <button class="tab" data-tab="activity" onclick="setTab('activity')">Activity</button>
+</nav>
+
+<div id="vDevices">
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="Search name, IP, MAC, vendor, model…" oninput="render()">
+    <div class="seg" id="seg">
+      <button data-f="all" class="on">All</button><button data-f="online">Online</button><button data-f="offline">Offline</button>
+      <button data-f="unknown">Unrecognized</button><button data-f="watched">Watched</button>
+    </div>
+    <select id="typeFilter" onchange="render()"><option value="">All types</option></select>
+    <select id="ownerFilter" onchange="render()"></select>
+    <button id="aiAllBtn" onclick="identifyAll()" hidden title="Ask AI to identify every online device not yet identified">✨ Identify all</button>
+    <button onclick="markAllKnown()">Mark all known</button>
+    <a href="/api/export.csv"><button>Export CSV</button></a>
+  </div>
+  <main>
+    <table>
+      <thead><tr>
+        <th data-s="name">Device</th><th data-s="site" class="sitecol hide-sm">Site</th><th data-s="ip">IP</th>
+        <th data-s="mac" class="hide-sm">MAC / Vendor</th><th data-s="type" class="hide-sm">Type</th>
+        <th data-s="owner" class="hide-sm">Owner</th><th data-s="last_seen">Status</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>No devices match.</div>
+  </main>
+</div>
+
+<div id="vPeople" hidden>
+  <div class="toolbar"><span class="sub">People are placed at a site when any of their phones, watches, tablets or laptops is on that network.</span>
+    <span class="spacer"></span><button class="primary" onclick="editPerson()">+ Add person</button></div>
+  <main><div class="people" id="peopleGrid"></div></main>
+</div>
+
+<div id="vSites" hidden>
+  <div class="toolbar"><span class="sub" id="sitesHint"></span><span class="spacer"></span>
+    <button class="primary" id="addSiteBtn" onclick="addSite()">+ Add site</button></div>
+  <main><div class="sites" id="sitesGrid"></div></main>
+</div>
+
+<div id="vActivity" hidden>
+  <div class="toolbar">
+    <select id="evKind" onchange="loadEvents()">
+      <option value="">All events</option><option value="new">New devices</option><option value="online">Came online</option>
+      <option value="offline">Went offline</option><option value="arrived">Arrived</option><option value="left">Left</option>
+      <option value="identified">AI identified</option><option value="ip_change">IP changes</option>
+    </select>
+  </div>
+  <main id="events"></main>
+</div>
+
+<aside class="drawer" id="drawer"></aside>
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="pmodal" onclick="if(event.target===this)this.classList.remove('show')"><div class="box" id="pbox"></div></div>
+<script>
+const ICONS={router:"🛜",ap:"📶",switch:"🔀",server:"🖥️",nas:"🗄️",vm:"🧩",computer:"🖥️",laptop:"💻",phone:"📱",tablet:"📱",
+watch:"⌚",tv:"📺",streamer:"📡",speaker:"🔊",camera:"📷",doorbell:"🔔",printer:"🖨️",console:"🎮",iot:"🔌",plug:"🔌",
+light:"💡",thermostat:"🌡️",unknown:"❔"};
+const LABELS={router:"Router",ap:"Access point",switch:"Switch",server:"Server",nas:"NAS",vm:"Virtual machine",computer:"Desktop",
+laptop:"Laptop",phone:"Phone",tablet:"Tablet",watch:"Watch",tv:"TV",streamer:"Streaming box",speaker:"Smart speaker",camera:"Camera",
+doorbell:"Doorbell",printer:"Printer",console:"Game console",iot:"IoT device",plug:"Smart plug",light:"Light",thermostat:"Thermostat",unknown:"Unknown"};
+const COLORS=["#3b82f6","#22c55e","#f59e0b","#ef4444","#a78bfa","#ec4899","#14b8a6","#f97316","#64748b"];
+const MOBILE=new Set(["phone","watch","tablet","laptop"]);
+let devices=[],people=[],status=null,local=null,site=localStorage.getItem("ll.site")||"",filter="all",sort={k:"ip",dir:1},
+    open=null,tab="devices",typesFilled=false,polling=null;
+try{site=localStorage.getItem("ll.site")||""}catch{site=""}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ipNum=ip=>ip?ip.split(".").reduce((a,b)=>a*256+ +b,0):0;
+const dtype=d=>d.type||d.ai_type||d.auto_type||"unknown";
+const shortHost=h=>h?h.split(".")[0]:"";
+const dname=d=>d.name||d.ai_name||shortHost(d.hostname)||d.vendor||(d.randomized?"Private device":"Unknown device");
+const makeModel=d=>d.make&&d.model&&d.model.toLowerCase().startsWith(d.make.toLowerCase())?d.model:[d.make,d.model].filter(Boolean).join(" ");
+const person=id=>people.find(p=>p.id===id);
+const siteObj=id=>(status?.sites||[]).find(s=>s.id===id);
+const siteName=id=>siteObj(id)?.name||id;
+const multiSite=()=>(status?.sites||[]).length>1;
+const avatar=p=>`<span class="av" style="background:${esc(p.color||COLORS[p.id%COLORS.length])}">${esc(p.emoji||p.name[0].toUpperCase())}</span>`;
+const dkey=d=>`'${d.site}','${d.mac}'`;
+function ago(ts){if(!ts)return"—";const s=Date.now()/1000-ts;if(s<45)return"just now";if(s<3600)return Math.round(s/60)+"m ago";
+ if(s<86400)return Math.round(s/3600)+"h ago";if(s<86400*30)return Math.round(s/86400)+"d ago";return new Date(ts*1000).toLocaleDateString()}
+const fmt=ts=>ts?new Date(ts*1000).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"—";
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3000)}
+async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{"Content-Type":"application/json","X-LANLens":"1",...(opt.headers||{})}});
+ if(!r.ok){let m=r.statusText;try{m=(await r.json()).detail||m}catch{}throw new Error(m)}return r.json()}
+const q=()=>site?`?site=${encodeURIComponent(site)}`:"";
+
+async function load(){
+  try{
+    const lp=api("/api/local/status").catch(()=>null);
+    [devices,status,people,local]=await Promise.all([api("/api/devices"),api("/api/status"),api("/api/people"),lp]);
+    if(site&&!siteObj(site))site="";
+    $("err").textContent="";renderStatus();render();
+    if(tab==="people")renderPeople();if(tab==="sites")renderSites();
+  }catch(e){$("err").textContent="Can't reach LANLens: "+e.message}
+}
+function setSite(v){site=v;try{localStorage.setItem("ll.site",v)}catch{};renderStatus();render();if(tab==="activity")loadEvents();if(tab==="sites")renderSites()}
+function inSite(d){return !site||d.site===site}
+
+function renderStatus(){
+  const sites=status.sites||[];
+  $("siteSel").innerHTML=(sites.length>1?`<option value="">All sites (${sites.length})</option>`:"")+
+    sites.map(s=>`<option value="${esc(s.id)}">${s.fresh?"🟢":"⚪"} ${esc(s.name)}</option>`).join("");
+  if(sites.length===1)site=sites[0].id;
+  $("siteSel").value=site;
+  const vis=devices.filter(inSite);
+  $("sOnline").textContent=vis.filter(d=>d.online&&d.site_fresh).length;$("sTotal").textContent=vis.length;
+  $("sUnknown").textContent=vis.filter(d=>!d.known).length;
+  const here=people.filter(p=>p.site_id&&(!site||p.site_id===site));
+  $("sHome").textContent=people.length?`${here.length}/${people.length}`:"–";
+  $("sHomeL").textContent=site?`People at ${siteName(site)}`:"People at a site";
+  const s=siteObj(site);
+  $("netinfo").innerHTML=(s?`<span>Network <b>${esc((s.networks||[]).join(", ")||"—")}</b></span><span>Gateway <b>${esc(s.gateway||"—")}</b></span>`
+     :`<span><b>${sites.filter(x=>x.fresh).length}</b> of ${sites.length} sites reporting</span>`)+
+   `<span>Alerts <b>${status.alerts?"on":"off"}</b></span><span>AI <b>${status.ai.enabled?esc(status.ai.provider):"off"}</b></span>`+
+   (here.length?`<span>Here <b>${here.map(p=>esc((p.emoji||"")+p.name)).join(", ")}</b></span>`:"");
+  const ls=s?.last_scan;
+  $("scaninfo").innerHTML=ls?`Last scan ${ago(ls.ts)} · ${ls.found} found`:"";
+  $("err").textContent=ls&&ls.error?"Last scan reported: "+ls.error:"";
+  $("aiAllBtn").hidden=!status.ai.enabled;
+  document.querySelectorAll(".sitecol").forEach(e=>e.style.display=(multiSite()&&!site)?"":"none");
+  if(!typesFilled){typesFilled=true;$("typeFilter").innerHTML+=status.types.map(t=>`<option value="${t}">${ICONS[t]} ${LABELS[t]}</option>`).join("")}
+  const of=$("ownerFilter"),cur=of.value;
+  of.innerHTML=`<option value="">Everyone</option><option value="none">Unassigned</option>`+people.map(p=>`<option value="${p.id}">${esc(p.emoji||"👤")} ${esc(p.name)}</option>`).join("");
+  of.value=[...of.options].some(o=>o.value===cur)?cur:"";
+  renderLink();
+}
+function renderLink(){
+  const chip=$("linkChip"),b=$("banners");b.innerHTML="";
+  if(!local){chip.innerHTML="";return}
+  const up=local.uplink;
+  if(local.linked&&up?.connected)chip.innerHTML=`<span class="linkchip ok" onclick="linkDialog()"><span class="d"></span>Linked to hub</span>`;
+  else if(local.linked)chip.innerHTML=`<span class="linkchip bad" onclick="linkDialog()"><span class="d"></span>Hub unreachable</span>`;
+  else chip.innerHTML=`<span class="linkchip" onclick="linkDialog()"><span class="d"></span>Standalone · connect to hub</span>`;
+  if(local.linked&&!up?.connected)b.innerHTML+=`<div class="banner"><span>⚠️ Can't reach the hub${up?.error?` (${esc(up.error)})`:""}. Showing this network only; sweeps are queued and will sync when it's back.</span></div>`;
+  if(local.limited&&!local.service_installed)b.innerHTML+=`<div class="banner info"><span>ℹ️ Limited scan mode: without admin rights, devices that leave are noticed more slowly.</span><span class="spacer"></span>
+    ${local.can_install_service?`<button onclick="installService()">Install background scanner</button>`:`<span class="sub">Run <span class="mono">sudo lanlens service install</span></span>`}</div>`;
+}
+function visible(){
+  const qq=$("q").value.trim().toLowerCase(),tf=$("typeFilter").value,of=$("ownerFilter").value;
+  return devices.filter(d=>{
+    if(!inSite(d))return false;
+    if(filter==="online"&&!(d.online&&d.site_fresh))return false;
+    if(filter==="offline"&&d.online)return false;
+    if(filter==="unknown"&&d.known)return false;
+    if(filter==="watched"&&!d.watched)return false;
+    if(tf&&dtype(d)!==tf)return false;
+    if(of==="none"&&d.owner_id)return false;
+    if(of&&of!=="none"&&d.owner_id!==+of)return false;
+    const o=person(d.owner_id);
+    if(qq&&![dname(d),d.hostname,d.ip,d.mac,d.vendor,d.notes,d.make,d.model,d.ai_os,o?.name,d.site_name,LABELS[dtype(d)]].some(v=>(v||"").toLowerCase().includes(qq)))return false;
+    return true})
+  .sort((a,b)=>{const k=sort.k;let x,y;
+    if(k==="ip"){x=ipNum(a.ip);y=ipNum(b.ip);if(!site&&a.site!==b.site){x=a.site_name;y=b.site_name}}
+    else if(k==="name"){x=dname(a).toLowerCase();y=dname(b).toLowerCase()}
+    else if(k==="type"){x=dtype(a);y=dtype(b)}else if(k==="owner"){x=person(a.owner_id)?.name||"~";y=person(b.owner_id)?.name||"~"}
+    else if(k==="site"){x=a.site_name;y=b.site_name}
+    else if(k==="last_seen"){x=(a.online?1e12:0)+a.last_seen;y=(b.online?1e12:0)+b.last_seen;return (y-x)*sort.dir}
+    else{x=a[k]||"";y=b[k]||""}
+    return (x>y?1:x<y?-1:0)*sort.dir})
+}
+function statusCell(d){
+  if(!d.site_fresh)return `<span class="unk" title="${esc(d.site_name)} isn't reporting">Unknown</span><div class="sub">site offline</div>`;
+  return d.online?'<span style="color:var(--green)">Online</span>':ago(d.last_seen)}
+function render(){
+  const list=visible(),showSite=multiSite()&&!site;
+  $("rows").innerHTML=list.map(d=>{const o=person(d.owner_id),mm=makeModel(d),on=d.online&&d.site_fresh;return `<tr class="${on?"":"off"}" onclick="openDrawer(${dkey(d)})">
+    <td><div class="dev"><div class="ico">${ICONS[dtype(d)]}<span class="dot ${on?"on":""}"></span></div>
+      <div><div class="nm">${esc(dname(d))}${d.is_self?'<span class="badge b-self">AGENT</span>':""}${!d.known?'<span class="badge b-new">NEW</span>':""}${d.watched?'<span class="badge b-watch">WATCHED</span>':""}${["running","queued"].includes(d.ai_job?.state)?' <span class="spin" style="color:var(--violet)"></span>':""}</div>
+      <div class="sub">${esc(mm&&mm!==dname(d)?mm:(d.name&&d.hostname?d.hostname:(d.notes||"")))}</div></div></div></td>
+    <td class="hide-sm" style="${showSite?"":"display:none"}">${esc(d.site_name)}</td>
+    <td class="mono">${esc(d.ip)}</td>
+    <td class="hide-sm"><div class="mono">${esc(d.mac)}</div><div class="sub">${esc(d.vendor||(d.randomized?"Randomized MAC":"Unknown vendor"))}</div></td>
+    <td class="hide-sm">${LABELS[dtype(d)]}<div class="sub">${esc(d.ai_os||"")}${d.port_count?`${d.ai_os?" · ":""}${d.port_count} port${d.port_count>1?"s":""}`:""}</div></td>
+    <td class="hide-sm">${o?`<span class="owner">${avatar(o)}${esc(o.name)}</span>`:'<span class="sub">—</span>'}</td>
+    <td>${statusCell(d)}</td></tr>`}).join("");
+  $("empty").hidden=list.length>0;
+}
+function setFilter(f){filter=f;document.querySelectorAll("#seg button").forEach(b=>b.classList.toggle("on",b.dataset.f===f));setTab("devices");render()}
+document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>setFilter(b.dataset.f));
+document.querySelectorAll("th[data-s]").forEach(th=>th.onclick=()=>{const k=th.dataset.s;sort=sort.k===k?{k,dir:-sort.dir}:{k,dir:1};render()});
+function setTab(t){tab=t;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
+  for(const [k,id] of [["devices","vDevices"],["people","vPeople"],["sites","vSites"],["activity","vActivity"]])$(id).hidden=t!==k;
+  if(t==="activity")loadEvents();if(t==="people")renderPeople();if(t==="sites")renderSites()}
+
+async function scanNow(){const r=await api("/api/scan"+q(),{method:"POST"});toast(`Scanning ${r.started.length} site(s)…`);setTimeout(load,1500);setTimeout(load,8000)}
+async function markAllKnown(){if(!confirm(`Mark every device${site?" at "+siteName(site):""} as recognized?`))return;await api("/api/devices/known-all"+q(),{method:"POST"});load()}
+async function identifyAll(){try{const r=await api("/api/identify-all"+q(),{method:"POST"});toast(r.queued?`AI is identifying ${r.queued} device(s)…`:"Everything online is already identified");load()}catch(e){toast(e.message)}}
+
+/* ---------- hub link (agent app) ---------- */
+function modal(html){$("pbox").innerHTML=html;$("pmodal").classList.add("show")}
+function closeModal(){$("pmodal").classList.remove("show")}
+function linkDialog(){
+  const up=local.uplink||{};
+  if(local.linked)return modal(`<h3>Hub link</h3><div class="kv">
+    <div>Hub</div><div class="mono">${esc(local.hub_url)}</div><div>This site</div><div>${esc(local.site_name)}</div>
+    <div>Status</div><div>${up.connected?`Connected since ${fmt(up.since)}`:`Disconnected${up.error?": "+esc(up.error):""}`}</div>
+    ${up.queued?`<div>Queued sweeps</div><div>${up.queued}</div>`:""}</div>
+    <div class="actions"><button onclick="closeModal()">Close</button><span class="spacer"></span><button class="danger" onclick="disconnectHub()">Unlink</button></div>`);
+  modal(`<h3>Connect to your hub</h3><div class="sub">On the hub, open <b>Sites → Add site</b> and paste the token here. This app will then show every site, and the hub can see this network.</div>
+   <div class="form"><label>Hub URL<input id="hUrl" placeholder="https://lanlens.example.com"></label>
+   <label>Enrollment token<input id="hTok" placeholder="lle_…" class="mono"></label>
+   <div class="err" id="hErr" style="padding:0"></div>
+   <div class="actions"><button class="primary" id="hBtn" onclick="connectHub()">Connect</button><button onclick="closeModal()">Cancel</button></div></div>`);
+}
+async function connectHub(){$("hBtn").disabled=true;$("hErr").textContent="";
+  try{await api("/api/local/connect",{method:"POST",body:JSON.stringify({hubURL:$("hUrl").value,token:$("hTok").value})});
+    closeModal();toast("Linked to hub");setTimeout(load,1200)}catch(e){$("hErr").textContent=e.message;$("hBtn").disabled=false}}
+async function disconnectHub(){if(!confirm("Unlink this app from the hub? It will keep scanning this network on its own."))return;
+  await api("/api/local/disconnect",{method:"POST",headers:{"X-LANLens-Local":"1"}});closeModal();load()}
+async function installService(){toast("Approve the admin prompt to install the background scanner…");
+  try{await api("/api/local/install-service",{method:"POST"});toast("Background scanner installed");setTimeout(()=>location.reload(),2500)}catch(e){toast(e.message)}}
+
+/* ---------- sites ---------- */
+function hubURL(){return local?.linked?local.hub_url:location.origin}
+function enrollHelp(tok){return `<div class="sub">In the LANLens app at that location choose <b>Connect to hub</b>, or run:</div>
+  <div class="code">lanlens agent --hub ${esc(hubURL())} --token ${esc(tok)}</div>`}
+function renderSites(){
+  const canAdd=status.role==="hub";
+  $("addSiteBtn").hidden=!canAdd;
+  $("sitesHint").innerHTML=canAdd?"Each site is a network with a LANLens agent on it. Agents connect out to the hub, so nothing needs to be opened on the remote network."
+    :local?.linked?"The hub is unreachable right now, so only this site is shown. Other sites will reappear when it reconnects."
+    :`This app is standalone. <a style="color:var(--accent);cursor:pointer" onclick="linkDialog()">Connect it to your hub</a> to see and control your other sites.`;
+  $("sitesGrid").innerHTML=(status.sites||[]).map(s=>{
+    const ds=devices.filter(d=>d.site===s.id),on=ds.filter(d=>d.online&&d.site_fresh).length;
+    const st=!s.enrolled?'<span class="pill away">waiting for agent</span>':s.fresh?'<span class="pill home">reporting</span>':`<span class="pill" style="background:rgba(239,68,68,.15);color:var(--red)">offline · ${ago(s.last_seen)}</span>`;
+    return `<div class="scard"><h4>${esc(s.name)} ${s.local?'<span class="badge b-self">'+(status.role==="hub"?"HUB":"THIS APP")+'</span>':""}</h4>
+      <div>${st}${s.limited?' <span class="pill away" title="Agent runs without admin rights">limited scan</span>':""}</div>
+      ${s.enrolled?`<div class="kv"><div>Devices</div><div>${on} online · ${ds.length} total</div>
+        <div>Network</div><div class="mono">${esc((s.networks||[]).join(", ")||"—")}</div>
+        <div>Gateway</div><div class="mono">${esc(s.gateway||"—")}</div>
+        ${s.host?`<div>Agent</div><div>${esc(s.host)} · ${esc(s.os||"")} · ${esc(s.version||"")}</div>`:""}
+        <div>Last scan</div><div>${s.last_scan?ago(s.last_scan.ts)+` · ${s.last_scan.found} found`:"—"}</div></div>`
+       :enrollHelp(s.enroll_token)}
+      <div class="actions"><button onclick="setSite('${s.id}');setTab('devices')">View devices</button>
+        <button onclick="renameSite('${s.id}')">Rename</button><span class="spacer"></span>
+        ${!s.local&&canAdd?`<button class="danger" onclick="removeSite('${s.id}')">Remove</button>`:""}</div></div>`}).join("");
+}
+function addSite(){modal(`<h3>Add a site</h3><div class="form"><label>Name<input id="sName" placeholder="e.g. Office"></label>
+  <div class="actions"><button class="primary" onclick="createSite()">Create</button><button onclick="closeModal()">Cancel</button></div></div>`);setTimeout(()=>$("sName").focus(),50)}
+async function createSite(){const name=$("sName").value.trim();if(!name)return;
+  const r=await api("/api/sites",{method:"POST",body:JSON.stringify({name})});await load();
+  modal(`<h3>${esc(name)} created</h3><div class="sub">One-time enrollment token:</div><div class="code">${esc(r.token)}</div>${enrollHelp(r.token)}
+   <div class="actions"><button class="primary" onclick="closeModal();renderSites()">Done</button></div>`)}
+async function renameSite(id){const n=prompt("Site name",siteName(id));if(!n)return;await api("/api/sites/"+id,{method:"PATCH",body:JSON.stringify({name:n})});load()}
+async function removeSite(id){if(!confirm(`Remove ${siteName(id)} and its devices? Its agent will be disconnected.`))return;await api("/api/sites/"+id,{method:"DELETE"});if(site===id)site="";load()}
+
+/* ---------- people ---------- */
+function renderPeople(){
+  $("peopleGrid").innerHTML=people.map(p=>{
+    const mine=devices.filter(d=>d.owner_id===p.id);
+    const state=!p.tracked_count?'<span class="pill away" title="Assign a phone, watch, tablet or laptop">no presence device</span>':
+      p.site_id?`<span class="pill home">At ${esc(p.site_name||siteName(p.site_id))}</span>`:`<span class="pill away">Away · ${ago(p.last_seen)}</span>`;
+    return `<div class="pcard" onclick="showPersonDevices(${p.id})">
+      <div class="top">${avatar(p)}<div style="flex:1"><h4>${esc(p.name)}</h4><div class="sub">${p.device_count} device${p.device_count===1?"":"s"} · ${p.online_count} online</div></div>
+        <button onclick="event.stopPropagation();editPerson(${p.id})">✎</button></div>
+      <div>${state}${p.notify?' <span class="pill" style="background:rgba(167,139,250,.15);color:var(--violet)">🔔 alerts</span>':""}</div>
+      <div class="chips">${mine.map(d=>`<span class="chip ${d.online&&d.site_fresh?"":"off"}" title="${esc(dname(d))} · ${esc(d.site_name)}">${ICONS[dtype(d)]} ${esc(dname(d)).slice(0,22)}</span>`).join("")||'<span class="sub">No devices yet. Open a device and set its owner.</span>'}</div>
+    </div>`}).join("")||'<div class="empty">No people yet. Add someone, then assign devices to them.</div>';
+}
+function showPersonDevices(id){$("ownerFilter").value=String(id);setSite("");setFilter("all")}
+let pEdit={};
+function editPerson(id){
+  const p=id?person(id):{name:"",emoji:"",color:COLORS[people.length%COLORS.length],notify:false};pEdit={...p};
+  modal(`<h3>${id?"Edit person":"Add person"}</h3>
+   <div class="form"><label>Name<input id="pName" value="${esc(p.name)}" placeholder="e.g. Alex"></label>
+   <label>Emoji (optional)<input id="pEmoji" value="${esc(p.emoji||"")}" placeholder="🧑" maxlength="4"></label>
+   <label>Color<div class="swatches">${COLORS.map(c=>`<span class="sw ${c===p.color?"on":""}" style="background:${c}" onclick="pEdit.color='${c}';document.querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s===this))"></span>`).join("")}</div></label>
+   <div class="checks"><label><input type="checkbox" id="pNotify" ${p.notify?"checked":""}> Alert when they arrive at or leave a site</label></div>
+   <div class="actions"><button class="primary" onclick="savePerson(${id||0})">Save</button><button onclick="closeModal()">Cancel</button>
+   <span class="spacer"></span>${id?`<button class="danger" onclick="deletePerson(${id})">Delete</button>`:""}</div></div>`);
+  setTimeout(()=>$("pName").focus(),50);
+}
+async function savePerson(id){
+  const body={name:$("pName").value.trim(),emoji:$("pEmoji").value.trim(),color:pEdit.color,notify:$("pNotify").checked};
+  if(!body.name)return toast("Name is required");
+  await api(id?`/api/people/${id}`:"/api/people",{method:id?"PATCH":"POST",body:JSON.stringify(body)});
+  closeModal();await load();if(open)refreshDrawer();
+}
+async function deletePerson(id){if(!confirm("Delete this person? Their devices become unassigned."))return;
+  await api(`/api/people/${id}`,{method:"DELETE"});closeModal();load()}
+
+/* ---------- activity ---------- */
+const EVLABEL={new:"New device",online:"Came online",offline:"Went offline",ip_change:"IP changed",portscan:"Port scan",wake:"Wake-on-LAN",
+  arrived:"Arrived",left:"Left",identified:"AI identified"};
+async function loadEvents(){
+  const k=$("evKind").value,params=new URLSearchParams({limit:300});if(k)params.set("kind",k);if(site)params.set("site",site);
+  const ev=await api("/api/events?"+params);
+  $("events").innerHTML=ev.length?ev.map(e=>{const who=e.person_id?`${esc(e.person_emoji||"👤")} ${esc(e.person_name||"Someone")}`:esc(e.name||e.mac);
+    return `<div class="ev" style="border-bottom:1px solid var(--line);padding:9px 0;${e.mac?"cursor:pointer":""}" ${e.mac?`onclick="openDrawer('${e.site}','${e.mac}')"`:""}>
+    <span class="t">${fmt(e.ts)}</span><span class="k-${e.kind}" style="width:110px;flex:none">${EVLABEL[e.kind]||e.kind}</span>
+    <span><b>${who}</b> <span class="sub">${esc(e.detail)}${!site&&multiSite()&&!e.person_id?" · "+esc(e.site_name):""}</span></span></div>`}).join(""):'<div class="empty">No activity yet.</div>';
+}
+
+/* ---------- device drawer ---------- */
+async function openDrawer(s,m){open={site:s,mac:m};$("drawer").classList.add("open");$("scrim").classList.add("show");await refreshDrawer()}
+function closeDrawer(){open=null;$("drawer").classList.remove("open");$("scrim").classList.remove("show")}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeDrawer();closeModal()}});
+const durl=()=>`/api/devices/${open.site}/${open.mac}`;
+function evidenceBlock(d){const ev=d.evidence||{};const keys=Object.keys(ev);
+  return keys.length?`<details><summary>Fingerprint evidence (${keys.map(k=>({mdns:"mDNS",ssdp:"UPnP",http:"HTTP",ports:"ports"}[k]||k)).join(", ")})</summary><pre class="ev">${esc(JSON.stringify(ev,null,1))}</pre></details>`
+   :`<div class="sub" style="margin-top:8px">No fingerprint evidence yet. mDNS/UPnP data arrives passively; a port scan adds more.</div>`}
+function aiSection(d){
+  if(!status.ai.enabled)return `<div class="sec"><h3>AI identification</h3><div class="sub">Set <span class="mono">AI_PROVIDER</span> and <span class="mono">AI_API_KEY</span> on the ${status.role==="hub"?"hub":"agent"} to identify make, model and software.</div>${evidenceBlock(d)}</div>`;
+  const running=["running","queued"].includes(d.ai_job?.state),has=d.ai_checked&&!d.ai_error;
+  const conf=d.ai_confidence!=null?Math.round(d.ai_confidence*100):null;
+  return `<div class="sec"><h3>AI identification</h3>
+   ${has?`<div class="ai"><div class="kv">
+     <div>Make</div><div>${esc(d.make||"—")}</div><div>Model</div><div>${esc(d.model||"—")}</div>
+     <div>OS</div><div>${esc(d.ai_os||"—")}</div><div>Software</div><div>${esc(d.software||"—")}</div>
+     <div>Type</div><div>${ICONS[d.ai_type||"unknown"]} ${LABELS[d.ai_type||"unknown"]}</div>
+     ${conf!=null?`<div>Confidence</div><div><span class="conf"><i style="width:${conf}%"></i></span> ${conf}%</div>`:""}
+   </div>${d.ai_reason?`<div class="sub" style="margin-top:8px">${esc(d.ai_reason)}</div>`:""}<div class="sub" style="margin-top:6px">Checked ${ago(d.ai_checked)}</div></div>`:
+   d.ai_error?`<div class="err" style="padding:0">AI error: ${esc(d.ai_error)}</div>`:`<div class="sub">Not identified yet.</div>`}
+   <div class="actions" style="margin-top:10px">
+     <button onclick="identify()" ${running?"disabled":""}>${running?'<span class="spin"></span> Identifying…':(has?"✨ Re-identify":"✨ Identify with AI")}</button>
+     ${has&&d.ai_name&&d.name!==d.ai_name?`<button onclick="useAiName('${esc(d.ai_name).replace(/'/g,"&#39;")}')">Use name “${esc(d.ai_name)}”</button>`:""}
+   </div>${evidenceBlock(d)}</div>`;
+}
+function webLink(d){const w=(d.ports||[]).find(p=>[443,80].includes(p.port))||(d.ports||[]).find(p=>[8080,8443,5000,5001,8006,32400,8123].includes(p.port));
+  if(!w)return"";const https=[443,8443,5001,8006].includes(w.port);
+  return `<a href="${https?"https":"http"}://${d.ip}${[80,443].includes(w.port)?"":":"+w.port}" target="_blank" title="Works when you're on that network"><button>Open web UI ↗</button></a>`}
+async function refreshDrawer(){
+  const r=await api(durl()),d=r.device,t=dtype(d),running=d.job?.state==="running",o=person(d.owner_id),fresh=d.site_fresh;
+  const tracks=d.presence!=null?!!d.presence:MOBILE.has(t);
+  $("drawer").innerHTML=`
+  <div class="dh"><div class="ico">${ICONS[t]}<span class="dot ${d.online&&fresh?"on":""}"></span></div>
+    <div style="flex:1;min-width:0"><h2>${esc(dname(d))}</h2><div class="sub">${!fresh?"Status unknown (site offline)":d.online?"Online":"Offline · last seen "+ago(d.last_seen)} · ${esc(d.site_name)} · ${esc(makeModel(d)||LABELS[t])}${o?" · "+esc(o.name):""}</div></div>
+    <button onclick="closeDrawer()">✕</button></div>
+  <div class="sec"><div class="actions">
+    <button onclick="doPing()" id="pingBtn" ${fresh?"":"disabled"}>Ping</button>
+    <button onclick="doScan(false)" ${running||!fresh?"disabled":""}>${running?'<span class="spin"></span> Scanning ports…':"Scan ports"}</button>
+    <button onclick="doScan(true)" ${running||!fresh?"disabled":""} title="Adds ports 1-1024">Deep scan</button>
+    <button onclick="doWake()" ${fresh?"":"disabled"}>Wake (WoL)</button>${webLink(d)}
+  </div><div id="pingOut" class="sub" style="margin-top:8px">${fresh?(local&&d.site!==local.site_id&&multiSite()?`Actions run on the ${esc(d.site_name)} agent.`:""):`${esc(d.site_name)}'s agent isn't connected, so actions are unavailable.`}</div>
+  ${d.job?.state==="error"?`<div class="err" style="padding:6px 0 0">Scan error: ${esc(d.job.error)}</div>`:""}</div>
+  ${aiSection(d)}
+  <div class="sec"><h3>Identify</h3><div class="form">
+    <label>Name<input id="fName" value="${esc(d.name||"")}" placeholder="${esc(d.ai_name||shortHost(d.hostname)||d.vendor||"e.g. Living room TV")}"></label>
+    <label>Owner<select id="fOwner"><option value="">— Nobody / shared —</option>
+      ${people.map(p=>`<option value="${p.id}" ${d.owner_id===p.id?"selected":""}>${esc(p.emoji||"👤")} ${esc(p.name)}</option>`).join("")}
+      <option value="__new">+ New person…</option></select></label>
+    <label>Type<select id="fType"><option value="">Auto: ${LABELS[d.ai_type||d.auto_type||"unknown"]}</option>
+      ${status.types.map(x=>`<option value="${x}" ${d.type===x?"selected":""}>${ICONS[x]} ${LABELS[x]}</option>`).join("")}</select></label>
+    <label>Counts toward owner's location<select id="fPresence">
+      <option value="" ${d.presence==null?"selected":""}>Auto (${MOBILE.has(t)?"yes":"no"}, based on type)</option>
+      <option value="true" ${d.presence===true?"selected":""}>Yes</option><option value="false" ${d.presence===false?"selected":""}>No</option></select></label>
+    <label>Notes<textarea id="fNotes" rows="2">${esc(d.notes||"")}</textarea></label>
+    <div class="checks"><label><input type="checkbox" id="fKnown" ${d.known?"checked":""}> Recognized</label>
+      <label><input type="checkbox" id="fWatch" ${d.watched?"checked":""}> Alert when it goes on/offline</label></div>
+    <div class="actions"><button class="primary" onclick="save()">Save</button><span class="spacer"></span>
+      <button class="danger" onclick="forget()">Forget device</button></div>
+  </div></div>
+  <div class="sec"><h3>Details</h3><div class="kv">
+    <div>Site</div><div>${esc(d.site_name)}</div>
+    <div>IP address</div><div class="mono">${esc(d.ip)}</div>
+    <div>MAC address</div><div class="mono">${esc(d.mac)}${d.randomized?' <span class="badge b-rnd">PRIVATE</span>':""}</div>
+    <div>NIC vendor</div><div>${esc(d.vendor||(d.randomized?"Randomized MAC (no vendor)":"Unknown"))}</div>
+    <div>Hostname</div><div class="mono">${esc(d.hostname||"—")}</div>
+    <div>First seen</div><div>${fmt(d.first_seen)}</div><div>Last seen</div><div>${fmt(d.last_seen)}</div>
+    ${r.uptime_7d!=null?`<div>Online (7d)</div><div>${r.uptime_7d}%<div class="uptime"><i style="width:${r.uptime_7d}%"></i></div></div>`:""}
+  </div></div>
+  <div class="sec"><h3>Open ports ${d.ports_scanned?`<span style="text-transform:none;font-weight:400">· scanned ${ago(d.ports_scanned)}</span>`:""}</h3>
+    ${(d.ports||[]).length?`<table class="ports">${d.ports.map(p=>`<tr><td class="mono">${p.port}/${p.proto}</td><td>${esc(p.service||"")}</td><td class="sub">${esc(p.product||"")}</td></tr>`).join("")}</table>`
+     :`<div class="sub">${d.ports_scanned?"No open ports found.":"Not scanned yet."}</div>`}</div>
+  <div class="sec"><h3>History</h3>${(r.events||[]).map(e=>`<div class="ev"><span class="t">${fmt(e.ts)}</span><span class="k-${e.kind}">${EVLABEL[e.kind]||e.kind}</span><span class="sub">${esc(e.detail)}</span></div>`).join("")||'<div class="sub">No events.</div>'}</div>`;
+  $("fOwner").onchange=e=>{if(e.target.value==="__new"){e.target.value=d.owner_id||"";editPerson()}};
+  if((running||["running","queued"].includes(d.ai_job?.state))&&!polling)poll();
+}
+async function save(){
+  const pres=$("fPresence").value,owner=$("fOwner").value;
+  try{await api(durl(),{method:"PATCH",body:JSON.stringify({name:$("fName").value,type:$("fType").value,notes:$("fNotes").value,
+    known:$("fKnown").checked,watched:$("fWatch").checked,owner_id:owner&&owner!=="__new"?+owner:null,presence:pres===""?null:pres==="true"})});
+  toast("Saved");await load();refreshDrawer()}catch(e){toast(e.message)}}
+async function useAiName(n){await api(durl(),{method:"PATCH",body:JSON.stringify({name:n})});await load();refreshDrawer()}
+async function identify(){try{await api(durl()+"/identify",{method:"POST"});toast("Asking AI…");refreshDrawer();poll()}catch(e){toast(e.message)}}
+async function forget(){if(!confirm("Forget this device and its history? It will reappear as new if seen again."))return;
+  await api(durl(),{method:"DELETE"});closeDrawer();load()}
+async function doPing(){$("pingBtn").disabled=true;$("pingOut").innerHTML='<span class="spin"></span> pinging…';
+  try{const r=await api(durl()+"/ping",{method:"POST"});
+   $("pingOut").textContent=r.reachable?`Reachable · ${r.avg} ms avg (min ${r.min} / max ${r.max}) · ${r.loss}% loss · ${r.method}`:"No reply (device may block ICMP)"}
+  catch(e){$("pingOut").textContent="Ping failed: "+e.message}$("pingBtn").disabled=false}
+async function doScan(deep){try{await api(durl()+`/portscan?deep=${deep}`,{method:"POST"});toast(deep?"Deep scan started":"Port scan started");refreshDrawer();poll()}catch(e){toast(e.message)}}
+function poll(){if(polling)return;polling=setInterval(async()=>{if(!open){clearInterval(polling);polling=null;return}
+  const r=await api(durl()),d=r.device;
+  if(d.job?.state!=="running"&&!["running","queued"].includes(d.ai_job?.state)){clearInterval(polling);polling=null;await load();refreshDrawer()}},2500)}
+async function doWake(){try{const r=await api(durl()+"/wake",{method:"POST"});toast("Magic packet sent to "+r.sent_to.join(", "))}catch(e){toast(e.message)}}
+
+load();setInterval(()=>{if(!document.hidden)load()},15000);
+</script>
+</body>
+</html>

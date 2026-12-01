@@ -1,0 +1,25 @@
+services:
+  lanlens:
+    image: ghcr.io/mstras/lanlens:latest
+    container_name: lanlens
+    restart: unless-stopped
+    network_mode: host            # the built-in agent scans the apartment LAN directly
+    cap_add: [NET_RAW, NET_ADMIN] # raw ARP sweeps
+    volumes:
+      - ./data:/data
+    environment:
+      TZ: UTC
+      PORT: "8484"
+      SITE_NAME: "Apartment"        # name of the hub's own network
+      SCAN_INTERVAL: "120"
+      # SCAN_SUBNETS: "192.168.1.0/24"
+      PERSON_AWAY_AFTER: "900"
+      # --- AI identification (runs on the hub for every site) ---
+      AI_PROVIDER: "gemini"         # gemini | openai | anthropic | ollama | "" (off)
+      AI_API_KEY: ""
+      # AI_MODEL: "gemini-3.5-flash-lite"
+      # --- Alerts (comma separated) ---
+      # ALERT_URLS: "gchat://SPACE/KEY/TOKEN,ntfy://ntfy.sh/my-topic"
+      ALERT_ON_NEW: "true"
+      ALERT_ON_WATCHED: "true"
+      ALERT_ON_PERSON: "true"

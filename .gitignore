@@ -1,0 +1,5 @@
+dist/
+/lanlens
+*.exe
+hub-state.json
+agent-state.json
