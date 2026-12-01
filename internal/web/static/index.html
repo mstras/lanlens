@@ -228,7 +228,13 @@ const ipNum=ip=>ip?ip.split(".").reduce((a,b)=>a*256+ +b,0):0;
 const dtype=d=>d.type||d.ai_type||d.auto_type||"unknown";
 const shortHost=h=>h?h.split(".")[0]:"";
 const dname=d=>d.name||d.ai_name||shortHost(d.hostname)||d.vendor||(d.randomized?"Private device":"Unknown device");
-const makeModel=d=>d.make&&d.model&&d.model.toLowerCase().startsWith(d.make.toLowerCase())?d.model:[d.make,d.model].filter(Boolean).join(" ");
+function makeModel(d){ // "Philips Hue" + "Hue Bridge v2" -> "Philips Hue Bridge v2"
+  if(!d.make||!d.model)return d.make||d.model||"";
+  const mk=d.make.split(/\s+/),md=d.model.split(/\s+/);
+  for(let k=Math.min(mk.length,md.length);k>0;k--)
+    if(mk.slice(-k).join(" ").toLowerCase()===md.slice(0,k).join(" ").toLowerCase())return [...mk,...md.slice(k)].join(" ");
+  if(d.model.toLowerCase().startsWith(d.make.toLowerCase()))return d.model;
+  return d.make+" "+d.model}
 const person=id=>people.find(p=>p.id===id);
 const siteObj=id=>(status?.sites||[]).find(s=>s.id===id);
 const siteName=id=>siteObj(id)?.name||id;

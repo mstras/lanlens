@@ -20,6 +20,22 @@ A self-hosted, multi-site Fing replacement. Install the app at each location (yo
 - **People follow you between sites.** "Alex · at Office", with arrive/leave events and alerts. Phones and watches outrank laptops, and a person stays at a site as long as any of their devices is still there, so location doesn't flap.
 - **The same device at two sites** (your laptop) inherits its name, type and owner. Phones use a different private MAC on each Wi-Fi network, so assign those once per site.
 
+## Screenshots
+
+**Every site in one list**, from the app at any location:
+
+![Devices across all sites](docs/screenshots/devices.png)
+
+| AI identification and per-device tools | People and where they are |
+|---|---|
+| ![Device detail with AI identification](docs/screenshots/device-detail.png) | ![People placed at sites](docs/screenshots/people.png) |
+
+**Sites**: health of each location, and one-time tokens for adding new ones:
+
+![Sites](docs/screenshots/sites.png)
+
+<sub>Screenshots use a simulated demo network (`LANLENS_SIMULATE`).</sub>
+
 ## Features
 
 ARP discovery (raw sockets when privileged, unprivileged fallback otherwise) · offline OUI vendor database · reverse DNS via your router · mDNS/Bonjour and UPnP/SSDP fingerprinting · TCP port scan with banners and HTTP titles · ping · Wake-on-LAN · device types · AI identification (make, model, OS, software) via Gemini, OpenAI, Anthropic or Ollama · people and location · alerts · activity timeline · CSV export.
