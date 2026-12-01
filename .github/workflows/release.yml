@@ -127,7 +127,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { path: dist, merge-multiple: true }
+      - uses: actions/checkout@v4
+        with: { path: src }
       - uses: softprops/action-gh-release@v2
         with:
+          name: LANLens ${{ github.ref_name }}
+          body_path: src/docs/releases/${{ github.ref_name }}.md
+          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
           files: dist/*
-          generate_release_notes: true
