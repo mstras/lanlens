@@ -1,9 +1,12 @@
 name: Build & release
 
+# Every push to main builds everything. When VERSION names a version that has no
+# tag yet, the run also tags it (vX.Y.Z), publishes the Docker image under that
+# version and creates a GitHub release using docs/releases/vX.Y.Z.md as the notes.
+
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -11,6 +14,26 @@ permissions:
   packages: write
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      semver: ${{ steps.v.outputs.semver }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          V=$(tr -d ' \n' < VERSION)
+          echo "semver=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null; then
+            echo "release=false" >> "$GITHUB_OUTPUT"; echo "v$V already released; build only"
+          else
+            test -f "docs/releases/v$V.md" || { echo "::error::missing docs/releases/v$V.md"; exit 1; }
+            echo "release=true" >> "$GITHUB_OUTPUT"; echo "will release v$V"
+          fi
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -20,7 +43,7 @@ jobs:
       - run: go vet ./... && go test ./...
 
   docker:
-    needs: test
+    needs: [version, test]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,55 +56,56 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository_owner }}/lanlens
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=semver,pattern={{version}}
+            type=raw,value=latest
+            type=raw,value=${{ needs.version.outputs.semver }},enable=${{ needs.version.outputs.release == 'true' }}
             type=sha,format=short
       - uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          build-args: VERSION=${{ github.ref_name }}
+          build-args: VERSION=${{ needs.version.outputs.tag }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
   cli:
-    needs: test
+    needs: [version, test]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version: "1.24" }
       - name: Cross-compile headless agent
+        env: { V: "${{ needs.version.outputs.tag }}" }
         run: |
           mkdir -p dist
           for t in linux/amd64 linux/arm64 linux/arm darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
             os=${t%/*}; arch=${t#*/}; ext=""; [ "$os" = windows ] && ext=".exe"
-            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" \
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$V" \
               -o "dist/lanlens-${os}-${arch}${ext}" ./cmd/lanlens
           done
       - uses: actions/upload-artifact@v4
         with: { name: cli, path: dist/* }
 
   desktop-macos:
-    needs: test
+    needs: [version, test]
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version: "1.24" }
       - name: Build universal LANLens.app
+        env: { V: "${{ needs.version.outputs.tag }}", SV: "${{ needs.version.outputs.semver }}" }
         run: |
-          V=${GITHUB_REF_NAME#v}
           for a in arm64 amd64; do
             cc=clang; [ $a = amd64 ] && cc="clang -arch x86_64"
-            CGO_ENABLED=1 GOARCH=$a CC="$cc" go build -tags desktop -trimpath -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" -o build/LANLens-$a ./cmd/lanlens-desktop
+            CGO_ENABLED=1 GOARCH=$a CC="$cc" go build -tags desktop -trimpath -ldflags "-s -w -X main.version=$V" -o build/LANLens-$a ./cmd/lanlens-desktop
           done
           mkdir -p dist/LANLens.app/Contents/MacOS
           lipo -create -output dist/LANLens.app/Contents/MacOS/LANLens build/LANLens-arm64 build/LANLens-amd64
-          sed "s/VERSION/${V}/g" packaging/macos/Info.plist > dist/LANLens.app/Contents/Info.plist
+          sed "s/VERSION/${SV}/g" packaging/macos/Info.plist > dist/LANLens.app/Contents/Info.plist
           # Ad-hoc signature. For no Gatekeeper warning, import a Developer ID cert and notarize here.
           codesign --force --deep -s - dist/LANLens.app
           cd dist && ditto -c -k --keepParent LANLens.app LANLens-macos-universal.zip
@@ -89,7 +113,7 @@ jobs:
         with: { name: desktop-macos, path: dist/LANLens-macos-universal.zip }
 
   desktop-windows:
-    needs: test
+    needs: [version, test]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -97,15 +121,16 @@ jobs:
         with: { go-version: "1.24" }
       - name: Build LANLens.exe
         shell: bash
+        env: { V: "${{ needs.version.outputs.tag }}" }
         run: |
           mkdir -p dist
-          CGO_ENABLED=1 go build -tags desktop -trimpath -ldflags "-s -w -H windowsgui -X main.version=${GITHUB_REF_NAME}" \
+          CGO_ENABLED=1 go build -tags desktop -trimpath -ldflags "-s -w -H windowsgui -X main.version=$V" \
             -o dist/LANLens-windows-amd64.exe ./cmd/lanlens-desktop
       - uses: actions/upload-artifact@v4
         with: { name: desktop-windows, path: dist/* }
 
   desktop-linux:
-    needs: test
+    needs: [version, test]
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -113,25 +138,27 @@ jobs:
         with: { go-version: "1.24" }
       - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev
       - name: Build LANLens (GTK/WebKit)
+        env: { V: "${{ needs.version.outputs.tag }}" }
         run: |
           mkdir -p dist
-          CGO_ENABLED=1 go build -tags desktop -trimpath -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" \
+          CGO_ENABLED=1 go build -tags desktop -trimpath -ldflags "-s -w -X main.version=$V" \
             -o dist/LANLens-linux-amd64 ./cmd/lanlens-desktop
       - uses: actions/upload-artifact@v4
         with: { name: desktop-linux, path: dist/* }
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [docker, cli, desktop-macos, desktop-windows, desktop-linux]
+    if: needs.version.outputs.release == 'true'
+    needs: [version, docker, cli, desktop-macos, desktop-windows, desktop-linux]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: dist, merge-multiple: true }
-      - uses: actions/checkout@v4
-        with: { path: src }
       - uses: softprops/action-gh-release@v2
         with:
-          name: LANLens ${{ github.ref_name }}
-          body_path: src/docs/releases/${{ github.ref_name }}.md
-          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
+          tag_name: ${{ needs.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: LANLens ${{ needs.version.outputs.tag }}
+          body_path: docs/releases/${{ needs.version.outputs.tag }}.md
+          prerelease: ${{ startsWith(needs.version.outputs.semver, '0.') }}
           files: dist/*
