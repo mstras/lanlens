@@ -101,3 +101,7 @@ CGO_ENABLED=1 go build -tags desktop ./cmd/lanlens-desktop  # desktop app (needs
 `.github/workflows/release.yml` builds the GHCR image (amd64/arm64), CLI binaries for 7 platforms, a universal macOS `LANLens.app`, Windows `LANLens.exe` and a Linux GTK build. To release: bump `VERSION`, add `docs/releases/vX.Y.Z.md`, and push to `main`. The workflow tags the version and publishes the release.
 
 macOS builds are ad-hoc signed. The first launch needs right-click → Open, unless you add a Developer ID certificate and notarization to the workflow.
+
+## License
+
+[MIT](LICENSE)
