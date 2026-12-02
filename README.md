@@ -22,13 +22,18 @@ A self-hosted, multi-site Fing replacement. Install the app at each location (yo
 
 ## Screenshots
 
-**Every site in one list**, from the app at any location:
+**Overview**: each site drawn as a lens, with the router in the middle and network gear, people's devices and everything else on rings around it. Alongside: internet health, who's where, security and the latest events.
+
+![Overview of every site](docs/screenshots/overview.png)
+
+**Every device across every site in one list**, from the app at any location:
 
 ![Devices across all sites](docs/screenshots/devices.png)
 
 <details><summary>Light mode</summary>
 
-![Light mode](docs/screenshots/devices-light.png)
+![Overview in light mode](docs/screenshots/overview-light.png)
+![Devices in light mode](docs/screenshots/devices-light.png)
 
 </details>
 
