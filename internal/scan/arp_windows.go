@@ -58,7 +58,7 @@ func sendArp(ip net.IP) string {
 	return NormMAC(net.HardwareAddr(b[:6]).String())
 }
 
-// "  192.168.1.1          04-d4-c4-11-22-01     dynamic"
+// "  192.168.1.1           04-d4-c4-11-22-01     dynamic"
 func readARPTable() (map[string]string, error) {
 	cmd := exec.Command("arp", "-a")
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}

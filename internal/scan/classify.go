@@ -45,7 +45,7 @@ var hostRules = rules(
 	`printer|^hp[a-z0-9]{6}|^npi|brother|epson|canon|mfc-`, "printer",
 	`xbox|playstation|ps[345]|nintendo|steamdeck|steam-deck`, "console",
 	`synology|diskstation|qnap|truenas|unraid|\bnas\b|-nas|nas-`, "nas",
-	`proxmox|pve|esxi|server|server|-srv|srv-|docker|raspberrypi|pihole`, "server",
+	`proxmox|pve|esxi|server|-srv|srv-|docker|raspberrypi|pihole`, "server",
 	`ecobee|thermostat`, "thermostat",
 	`hue|lifx|nanoleaf|wiz|govee|bulb|light`, "light",
 	`kasa|wemo|plug|outlet`, "plug",

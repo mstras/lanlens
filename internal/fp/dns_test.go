@@ -27,7 +27,7 @@ func TestParseAndIngest(t *testing.T) {
 		txt = append(txt, s...)
 	}
 	msg = appendRR(msg, inst, typeTXT, txt)
-	msg = appendRR(msg, "abc123.local", typeA, []byte{192, 168, 50, 77})
+	msg = appendRR(msg, "abc123.local", typeA, []byte{192, 168, 1, 77})
 	msg = appendRR(msg, "Living Room._device-info._tcp.local", typeTXT, append([]byte{byte(len("model=AudioAccessory5,1"))}, "model=AudioAccessory5,1"...))
 	rrs, err := parseMessage(msg)
 	if err != nil || len(rrs) != 5 {

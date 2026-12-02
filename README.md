@@ -3,7 +3,7 @@
 A self-hosted, multi-site Fing replacement. Install the app at each location (your apartment, your office) and see and control **every** network from any of them, with a hub on your server tying them together.
 
 ```
-            ┌───────────────── Hub (Docker on server) ─────────────────┐
+            ┌───────────────── Hub (Docker on your server) ──────────────┐
             │  all sites · people · history · AI identification · alerts │
             │  + built-in agent for the network it runs on               │
             └───────────────▲────────────────────────────▲───────────────┘
@@ -40,7 +40,7 @@ A self-hosted, multi-site Fing replacement. Install the app at each location (yo
 
 ARP discovery (raw sockets when privileged, unprivileged fallback otherwise) · offline OUI vendor database · reverse DNS via your router · mDNS/Bonjour and UPnP/SSDP fingerprinting · TCP port scan with banners and HTTP titles · ping · Wake-on-LAN · device types · AI identification (make, model, OS, software) via Gemini, OpenAI, Anthropic or Ollama · people and location · alerts · activity timeline · CSV export.
 
-## 1. Hub (server)
+## 1. Hub
 
 ```bash
 docker compose up -d        # see docker-compose.yml
@@ -48,8 +48,8 @@ docker compose up -d        # see docker-compose.yml
 
 `network_mode: host` + `NET_RAW` let the hub's built-in agent scan the apartment LAN. Set `SITE_NAME` (e.g. `Apartment`).
 
-### Expose it through Pangolin
-Publish `http://<server-ip>:8484` (e.g. `lanlens.example.com`). Keep SSO on for the UI, but **add a bypass rule for the path `/api/agent/*`**. Agents authenticate there with their own per-agent keys, and that path is the only one they use.
+### Expose it through a reverse proxy
+Publish `http://<server-ip>:8484` through your reverse proxy (e.g. as `lanlens.example.com`). If the proxy adds SSO, keep it on for the UI, but **add a bypass rule for the path `/api/agent/*`**. Agents authenticate there with their own per-agent keys, and that path is the only one they use.
 
 ## 2. Add a site
 

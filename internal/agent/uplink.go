@@ -128,7 +128,7 @@ func (u *Uplink) session() error {
 			return errors.New("hub rejected this agent's key (was the site removed?)")
 		}
 		if resp != nil && resp.StatusCode >= 300 {
-			return fmt.Errorf("hub answered HTTP %d (if it sits behind Pangolin SSO, add a bypass rule for /api/agent/*)", resp.StatusCode)
+			return fmt.Errorf("hub answered HTTP %d (if it sits behind an SSO proxy, let /api/agent/* bypass login)", resp.StatusCode)
 		}
 		return err
 	}
@@ -236,7 +236,7 @@ func Enroll(hubURL, token, name string) (proto.EnrollResp, error) {
 	host, _ := os.Hostname()
 	b, _ := json.Marshal(proto.EnrollReq{Token: strings.TrimSpace(token), Name: name, Host: host, OS: runtime.GOOS})
 	cl := &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
-		return errors.New("hub redirected to a login page; add a Pangolin bypass rule for /api/agent/*")
+		return errors.New("hub redirected to a login page; let /api/agent/* bypass your proxy's SSO")
 	}}
 	resp, err := cl.Post(strings.TrimRight(hubURL, "/")+"/api/agent/enroll",
 		"application/json", strings.NewReader(string(b)))
