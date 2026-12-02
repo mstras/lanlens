@@ -3,7 +3,8 @@ name: Build & release
 # Every push to main builds everything. When VERSION names a version that has no
 # tag yet, the run also tags it (vX.Y.Z), publishes the Docker image under that
 # version and creates a GitHub release using docs/releases/vX.Y.Z.md as the notes.
-# Put [republish] in a commit message to rebuild and re-upload an existing release.
+# Put [republish] in a commit message to rebuild and re-upload an existing release,
+# or [retag] to delete it and its tag and recreate both on the new commit.
 
 on:
   push:
@@ -28,7 +29,7 @@ jobs:
           V=$(tr -d ' \n' < VERSION)
           echo "semver=$V" >> "$GITHUB_OUTPUT"
           echo "tag=v$V" >> "$GITHUB_OUTPUT"
-          REPUBLISH=${{ contains(github.event.head_commit.message, '[republish]') }}
+          REPUBLISH=${{ contains(github.event.head_commit.message, '[republish]') || contains(github.event.head_commit.message, '[retag]') }}
           if [ "$REPUBLISH" = true ]; then
             echo "release=true" >> "$GITHUB_OUTPUT"; echo "re-publishing v$V assets"
           elif git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null; then
@@ -162,6 +163,10 @@ jobs:
         with: { name: cli, path: dist }
       - uses: actions/download-artifact@v4
         with: { pattern: "desktop-*", path: dist, merge-multiple: true }
+      - name: Recreate the tag on this commit ([retag], e.g. after a history rewrite)
+        if: contains(github.event.head_commit.message, '[retag]')
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", TAG: "${{ needs.version.outputs.tag }}" }
+        run: gh release delete "$TAG" -R "$GITHUB_REPOSITORY" --cleanup-tag -y || true
       - name: Remove stale assets from an existing release
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", TAG: "${{ needs.version.outputs.tag }}" }
         run: |
