@@ -1,12 +1,12 @@
 package scan
 
 import (
-	"os/exec"
+	"github.com/mstras/lanlens/internal/sysexec"
 	"strings"
 )
 
 func DefaultGateway() string {
-	out, err := exec.Command("/sbin/route", "-n", "get", "default").Output()
+	out, err := sysexec.Command("/sbin/route", "-n", "get", "default").Output()
 	if err != nil {
 		return ""
 	}

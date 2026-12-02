@@ -1,15 +1,13 @@
 package scan
 
 import (
+	"github.com/mstras/lanlens/internal/sysexec"
 	"net"
-	"os/exec"
 	"strings"
-	"syscall"
 )
 
 func DefaultGateway() string {
-	cmd := exec.Command("route", "print", "-4", "0.0.0.0")
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	cmd := sysexec.Command("route", "print", "-4", "0.0.0.0")
 	out, err := cmd.Output()
 	if err != nil {
 		return ""

@@ -47,6 +47,11 @@ type Msg struct {
 	Body   string `json:"body,omitempty"`
 	Status int    `json:"status,omitempty"`
 	CType  string `json:"ctype,omitempty"`
+
+	// Tunnelled headers: the browser's Cookie on the way in, Set-Cookie on the way out,
+	// so the desktop app signs in with hub accounts.
+	Headers   map[string]string `json:"headers,omitempty"`
+	SetCookie []string          `json:"set_cookie,omitempty"`
 }
 
 type EnrollReq struct {

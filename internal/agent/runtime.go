@@ -279,6 +279,18 @@ func (rt *Runtime) Handler(loopbackOnly bool) http.Handler {
 			}
 			return
 		}
+		// Not linked (or hub unreachable): this app only shows its own network, no accounts.
+		if r.URL.Path == "/api/auth/me" {
+			rt.mu.Lock()
+			linked := rt.cfg.Linked()
+			rt.mu.Unlock()
+			writeJSON(w, 200, map[string]any{"enabled": false, "offline": linked})
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/api/auth/") || strings.HasPrefix(r.URL.Path, "/api/users") {
+			writeJSON(w, 503, map[string]string{"detail": "accounts live on the hub; connect to it first"})
+			return
+		}
 		api.ServeHTTP(w, r)
 	})
 	mux.Handle("/", web.Static())

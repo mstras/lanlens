@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"github.com/mstras/lanlens/internal/sysexec"
 	"net"
-	"os/exec"
 	"strings"
 	"syscall"
 	"time"
@@ -126,7 +126,7 @@ func parseARPReply(b []byte) (string, net.IP, bool) {
 
 // "? (192.168.1.1) at 4:d4:c4:11:22:1 on en0 ifscope [ethernet]"
 func readARPTable() (map[string]string, error) {
-	out, err := exec.Command("/usr/sbin/arp", "-an").Output()
+	out, err := sysexec.Command("/usr/sbin/arp", "-an").Output()
 	if err != nil {
 		return nil, err
 	}

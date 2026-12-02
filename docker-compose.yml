@@ -23,3 +23,6 @@ services:
       ALERT_ON_NEW: "true"
       ALERT_ON_WATCHED: "true"
       ALERT_ON_PERSON: "true"
+      # --- First account (optional; otherwise use the setup code printed in the log) ---
+      # ADMIN_USER: "admin"
+      # ADMIN_PASSWORD: "change-me-please"

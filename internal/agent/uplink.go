@@ -210,13 +210,22 @@ func (u *Uplink) Tunnel(w http.ResponseWriter, r *http.Request) error {
 	u.pending[id] = ch
 	u.mu.Unlock()
 	defer func() { u.mu.Lock(); delete(u.pending, id); u.mu.Unlock() }()
-	if err := u.write(r.Context(), proto.Msg{T: "http", ID: id, Method: r.Method, Path: r.URL.RequestURI(), Body: string(body)}); err != nil {
+	hdr := map[string]string{}
+	for _, k := range []string{"Cookie", "X-LANLens"} {
+		if v := r.Header.Get(k); v != "" {
+			hdr[k] = v
+		}
+	}
+	if err := u.write(r.Context(), proto.Msg{T: "http", ID: id, Method: r.Method, Path: r.URL.RequestURI(), Body: string(body), Headers: hdr}); err != nil {
 		return err
 	}
 	select {
 	case m := <-ch:
 		if m.CType != "" {
 			w.Header().Set("Content-Type", m.CType)
+		}
+		for _, c := range m.SetCookie {
+			w.Header().Add("Set-Cookie", c)
 		}
 		if strings.HasPrefix(m.CType, "text/csv") {
 			w.Header().Set("Content-Disposition", "attachment; filename=lanlens-devices.csv")

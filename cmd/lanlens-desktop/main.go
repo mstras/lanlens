@@ -60,6 +60,7 @@ func main() {
 					return err
 				}
 				_ = rt.Eng.S.Save()
+				defer svc.Forget()
 				if err := svc.InstallElevated(exe, "--import", dir); err != nil {
 					return errors.New("background scanner was not installed: " + err.Error())
 				}

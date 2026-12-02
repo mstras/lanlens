@@ -16,12 +16,14 @@ import (
 const maxEvents = 50000
 
 type data struct {
-	Sites      map[string]*model.Site   `json:"sites"`
-	Devices    map[string]*model.Device `json:"devices"` // key: site|mac
-	People     map[int]*model.Person    `json:"people"`
-	Events     []model.Event            `json:"events"`
-	NextPerson int                      `json:"next_person"`
-	NextEvent  int64                    `json:"next_event"`
+	Sites      map[string]*model.Site    `json:"sites"`
+	Devices    map[string]*model.Device  `json:"devices"` // key: site|mac
+	People     map[int]*model.Person     `json:"people"`
+	Events     []model.Event             `json:"events"`
+	Users      map[string]*model.User    `json:"users,omitempty"`
+	Sessions   map[string]*model.Session `json:"sessions,omitempty"`
+	NextPerson int                       `json:"next_person"`
+	NextEvent  int64                     `json:"next_event"`
 }
 
 type Store struct {
@@ -54,6 +56,12 @@ func Open(path string) (*Store, error) {
 		}
 	} else if !os.IsNotExist(err) {
 		return nil, err
+	}
+	if s.Users == nil {
+		s.Users = map[string]*model.User{}
+	}
+	if s.Sessions == nil {
+		s.Sessions = map[string]*model.Session{}
 	}
 	for _, st := range s.Sites {
 		st.Connected = false

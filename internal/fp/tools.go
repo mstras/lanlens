@@ -3,6 +3,7 @@ package fp
 import (
 	"crypto/tls"
 	"fmt"
+	"github.com/mstras/lanlens/internal/sysexec"
 	"io"
 	"net"
 	"net/http"
@@ -184,12 +185,11 @@ var (
 func Ping(ip string) model.PingResult {
 	var cmd *exec.Cmd
 	if runtime.GOOS == "windows" {
-		cmd = exec.Command("ping", "-n", "4", "-w", "1000", ip)
-		hideWindow(cmd)
+		cmd = sysexec.Command("ping", "-n", "4", "-w", "1000", ip)
 	} else {
-		cmd = exec.Command("ping", "-c", "4", "-W", "1", ip)
+		cmd = sysexec.Command("ping", "-c", "4", "-W", "1", ip)
 		if runtime.GOOS == "darwin" {
-			cmd = exec.Command("/sbin/ping", "-c", "4", "-W", "1000", ip)
+			cmd = sysexec.Command("/sbin/ping", "-c", "4", "-W", "1000", ip)
 		}
 	}
 	out, err := cmd.CombinedOutput()

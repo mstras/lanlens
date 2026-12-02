@@ -26,6 +26,12 @@ A self-hosted, multi-site Fing replacement. Install the app at each location (yo
 
 ![Devices across all sites](docs/screenshots/devices.png)
 
+<details><summary>Light mode</summary>
+
+![Light mode](docs/screenshots/devices-light.png)
+
+</details>
+
 | AI identification and per-device tools | People and where they are |
 |---|---|
 | ![Device detail with AI identification](docs/screenshots/device-detail.png) | ![People placed at sites](docs/screenshots/people.png) |
@@ -73,6 +79,20 @@ The token is exchanged for a long-lived agent key and can't be reused. Removing 
 
 The app shows a **"Limited scan mode → Install background scanner"** banner. Clicking it asks for your password or UAC once, copies the app's link and history into the service, and from then on the window talks to the service at `127.0.0.1:8484`.
 
+## Signing in
+
+The hub requires an account. On first start it logs a one-time setup code:
+
+```
+auth: no accounts yet. Open the hub and create the first one with setup code 3DA8AF-2F46FB …
+```
+
+Open the hub, enter a username, a password and that code. You can also set `ADMIN_USER` / `ADMIN_PASSWORD` to create the first account automatically. Add more accounts under **Settings → Accounts**.
+
+Desktop apps linked to the hub sign in with the same accounts. The sign-in goes through the agent's tunnel, so the app can't show other sites without one. An unlinked app shows only its own network and has no sign-in.
+
+Sessions last 30 days (HttpOnly cookies), and passwords are hashed with PBKDF2-SHA256. Failed sign-ins are rate-limited.
+
 ## Configuration (environment)
 
 | Variable | Default | |
@@ -94,7 +114,7 @@ The app shows a **"Limited scan mode → Install background scanner"** banner. C
 | `ALERT_URLS` | — | Comma-separated, see below |
 | `ALERT_ON_NEW` / `ALERT_ON_WATCHED` / `ALERT_ON_PERSON` / `ALERT_ON_IP_CHANGE` | `true`/`true`/`true`/`false` | |
 | `EVENT_RETENTION_DAYS` | `90` | |
-| `AUTH_USER` / `AUTH_PASS` | — | Optional basic auth for the hub UI (`/api/agent/*` is exempt) |
+| `ADMIN_USER` / `ADMIN_PASSWORD` | — | Create the first account on startup (only if none exist). Otherwise use the setup code from the log |
 | `LANLENS_SIMULATE` | — | Path to a JSON file describing a fake network (demos and testing) |
 
 AI and alerts run on the hub for all sites, so agents need no keys. A standalone agent (never linked) can use them itself.
@@ -105,6 +125,7 @@ AI and alerts run on the hub for all sites, so agents need no keys. A standalone
 ## Security
 - Agent ↔ hub: outbound WebSocket. Each agent gets a random key (only its SHA-256 is stored), revocable by removing the site.
 - Only fingerprint data (the MAC **prefix**, hostnames, mDNS/UPnP records, port banners) is sent to the AI provider. Use `ollama` to keep everything local.
+- The hub's UI and API require signing in, and tunnelled requests from desktop apps get the same check.
 - The local app API listens on loopback, rejects foreign `Host` headers (DNS rebinding), and requires an `X-LANLens` header on writes (CSRF).
 
 ## Building

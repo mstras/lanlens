@@ -169,3 +169,20 @@ type PingResult struct {
 	Max       *float64 `json:"max"`
 	Method    string   `json:"method"`
 }
+
+// User is a login account (hub). Hash = PBKDF2-SHA256(password, salt, iter).
+type User struct {
+	Name    string  `json:"name"`
+	Hash    string  `json:"hash"`
+	Salt    string  `json:"salt"`
+	Iter    int     `json:"iter"`
+	Created float64 `json:"created"`
+}
+
+// Session is a signed-in browser; stored under sha256(token), never the token itself.
+type Session struct {
+	User     string  `json:"user"`
+	Created  float64 `json:"created"`
+	Expires  float64 `json:"expires"`
+	LastSeen float64 `json:"last_seen"`
+}

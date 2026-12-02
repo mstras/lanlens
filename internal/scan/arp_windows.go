@@ -2,8 +2,8 @@ package scan
 
 import (
 	"encoding/binary"
+	"github.com/mstras/lanlens/internal/sysexec"
 	"net"
-	"os/exec"
 	"strings"
 	"sync"
 	"syscall"
@@ -60,8 +60,7 @@ func sendArp(ip net.IP) string {
 
 // "  192.168.1.1           04-d4-c4-11-22-01     dynamic"
 func readARPTable() (map[string]string, error) {
-	cmd := exec.Command("arp", "-a")
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	cmd := sysexec.Command("arp", "-a")
 	out, err := cmd.Output()
 	if err != nil {
 		return nil, err

@@ -7,9 +7,15 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%27.9em%27 font-size=%2790%27>🔭</text></svg>">
 <style>
 
+:root[data-theme=light]{
+  --bg:#f6f8fa;--panel:#ffffff;--panel2:#eef1f5;--line:#d9dee5;--text:#1f2328;--muted:#5b6673;
+  --accent:#2563eb;--green:#15803d;--red:#dc2626;--amber:#b45309;--violet:#7c3aed;
+  --hover:#b6c0cc;--hdr:rgba(246,248,250,.92);--sky:#1d4ed8;--dot:#9ca3af;color-scheme:light;
+}
 :root{
   --bg:#0d1117;--panel:#151b23;--panel2:#1b222c;--line:#262f3b;--text:#e6edf3;--muted:#8b98a8;
   --accent:#3b82f6;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--violet:#a78bfa;
+  --hover:#3a4656;--hdr:rgba(13,17,23,.92);--sky:#93c5fd;--dot:#4b5563;color-scheme:dark;
   --r:10px;font-synthesis:none
 }
 *{box-sizing:border-box}
@@ -17,18 +23,18 @@ body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 ui-sans-seri
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit;text-decoration:none}
 button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:7px 12px}
-button:hover{border-color:#3a4656}
+button:hover{border-color:var(--hover)}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 button.danger{color:var(--red)}
 button:disabled{opacity:.5;cursor:default}
-header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(13,17,23,.92);backdrop-filter:blur(8px);z-index:5;flex-wrap:wrap}
+header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--hdr);backdrop-filter:blur(8px);z-index:5;flex-wrap:wrap}
 .brand{font-weight:700;font-size:17px;letter-spacing:.2px;display:flex;gap:8px;align-items:center}
 .netinfo{color:var(--muted);font-size:12.5px;display:flex;gap:14px;flex-wrap:wrap}
 .netinfo b{color:var(--text);font-weight:500}
 .spacer{flex:1}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:18px 22px 6px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;cursor:pointer}
-.stat:hover{border-color:#3a4656}
+.stat:hover{border-color:var(--hover)}
 .stat .n{font-size:24px;font-weight:650}
 .stat .l{color:var(--muted);font-size:12px}
 .tabs{display:flex;gap:4px;padding:10px 22px 0}
@@ -49,7 +55,7 @@ tbody tr:hover{background:var(--panel)}
 tr.off{opacity:.55}
 .dev{display:flex;align-items:center;gap:10px}
 .ico{width:34px;height:34px;border-radius:9px;background:var(--panel2);display:grid;place-items:center;font-size:17px;flex:none;position:relative}
-.ico .dot{position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg);background:#4b5563}
+.ico .dot{position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;border:2px solid var(--bg);background:var(--dot)}
 .ico .dot.on{background:var(--green)}
 .nm{font-weight:550}
 .sub{color:var(--muted);font-size:12px}
@@ -58,7 +64,7 @@ tr.off{opacity:.55}
 .b-new{background:rgba(245,158,11,.15);color:var(--amber)}
 .b-watch{background:rgba(167,139,250,.15);color:var(--violet)}
 .b-rnd{background:rgba(139,152,168,.15);color:var(--muted)}
-.b-self{background:rgba(59,130,246,.15);color:#93c5fd}
+.b-self{background:rgba(59,130,246,.15);color:var(--sky)}
 .empty{color:var(--muted);text-align:center;padding:60px 0}
 /* drawer */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:9}
@@ -80,7 +86,7 @@ tr.off{opacity:.55}
 .ports td{padding:6px 8px}
 .ev{display:flex;gap:10px;padding:6px 0;font-size:13px}
 .ev .t{color:var(--muted);width:120px;flex:none;font-size:12px}
-.k-new{color:var(--amber)}.k-online{color:var(--green)}.k-offline{color:var(--red)}.k-ip_change{color:#93c5fd}.k-portscan,.k-wake{color:var(--violet)}
+.k-new{color:var(--amber)}.k-online{color:var(--green)}.k-offline{color:var(--red)}.k-ip_change{color:var(--sky)}.k-portscan,.k-wake{color:var(--violet)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:9px;z-index:20;display:none}
 .spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -91,7 +97,7 @@ tr.off{opacity:.55}
 .owner{display:inline-flex;align-items:center;gap:7px}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding:6px 0 20px}
 .pcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;display:grid;gap:12px}
-.pcard:hover{border-color:#3a4656}
+.pcard:hover{border-color:var(--hover)}
 .pcard .top{display:flex;gap:12px;align-items:center}
 .pcard .av{width:46px;height:46px;font-size:22px}
 .pcard h4{margin:0;font-size:15px}
@@ -111,7 +117,7 @@ pre.ev{white-space:pre-wrap;word-break:break-word;font-size:11.5px;background:va
 .modal h3{margin:0}
 .swatches{display:flex;gap:8px;flex-wrap:wrap}
 .sw{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent}
-.sw.on{border-color:#fff}
+.sw.on{border-color:var(--text)}
 .k-arrived{color:var(--green)}.k-left{color:var(--muted)}.k-identified{color:var(--violet)}
 @media (max-width:760px){
   .stats{grid-template-columns:repeat(2,1fr)}
@@ -129,7 +135,24 @@ pre.ev{white-space:pre-wrap;word-break:break-word;font-size:11.5px;background:va
 .code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;word-break:break-all;user-select:all}
 .k-arrived{color:var(--green)}.k-left{color:var(--muted)}.k-identified{color:var(--violet)}
 .unk{color:var(--amber)}
+.authwrap{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;place-items:center;padding:20px}
+.authwrap.show{display:grid}
+.authcard{width:min(380px,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px;display:grid;gap:14px}
+.authcard h2{margin:0;font-size:19px}
+.setgrid{display:grid;gap:14px;max-width:720px;padding:6px 0 30px}
+.setcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:12px}
+.setcard h3{margin:0;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.userrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.userrow:last-child{border-bottom:none}
+.userchip{font-size:12.5px;color:var(--muted);cursor:pointer}
 </style>
+<script>
+/* apply theme before first paint: ll.theme = system | light | dark */
+(function(){var p="system";try{p=localStorage.getItem("ll.theme")||"system"}catch(e){}
+var m=window.matchMedia("(prefers-color-scheme: light)");
+window.applyTheme=function(pref){p=pref||p;document.documentElement.dataset.theme=p==="system"?(m.matches?"light":"dark"):p};
+m.addEventListener&&m.addEventListener("change",function(){applyTheme()});applyTheme(p)})();
+</script>
 </head>
 <body>
 <header>
@@ -137,6 +160,7 @@ pre.ev{white-space:pre-wrap;word-break:break-word;font-size:11.5px;background:va
   <select class="sitesel" id="siteSel" onchange="setSite(this.value)"></select>
   <div class="netinfo" id="netinfo"></div>
   <div class="spacer"></div>
+  <span class="userchip" id="userChip" onclick="setTab('settings')"></span>
   <span id="linkChip"></span>
   <span class="sub" id="scaninfo"></span>
   <button class="primary" id="scanBtn" onclick="scanNow()">Scan now</button>
@@ -154,6 +178,7 @@ pre.ev{white-space:pre-wrap;word-break:break-word;font-size:11.5px;background:va
   <button class="tab" data-tab="people" onclick="setTab('people')">People</button>
   <button class="tab" data-tab="sites" onclick="setTab('sites')">Sites</button>
   <button class="tab" data-tab="activity" onclick="setTab('activity')">Activity</button>
+  <button class="tab" data-tab="settings" onclick="setTab('settings')">Settings</button>
 </nav>
 
 <div id="vDevices">
@@ -173,7 +198,7 @@ pre.ev{white-space:pre-wrap;word-break:break-word;font-size:11.5px;background:va
     <table>
       <thead><tr>
         <th data-s="name">Device</th><th data-s="site" class="sitecol hide-sm">Site</th><th data-s="ip">IP</th>
-        <th data-s="mac" class="hide-sm">MAC / Vendor</th><th data-s="type" class="hide-sm">Type</th>
+        <th data-s="mac" class="hide-sm">MAC</th><th data-s="vendor" class="hide-sm">Vendor</th><th data-s="type" class="hide-sm">Type</th>
         <th data-s="owner" class="hide-sm">Owner</th><th data-s="last_seen">Status</th>
       </tr></thead>
       <tbody id="rows"></tbody>
@@ -205,6 +230,9 @@ pre.ev{white-space:pre-wrap;word-break:break-word;font-size:11.5px;background:va
   <main id="events"></main>
 </div>
 
+<div id="vSettings" hidden><main><div class="setgrid" id="settingsBody"></div></main></div>
+
+<div class="authwrap" id="authwrap"><div class="authcard" id="authcard"></div></div>
 <aside class="drawer" id="drawer"></aside>
 <div class="scrim" id="scrim" onclick="closeDrawer()"></div>
 <div class="toast" id="toast"></div>
@@ -246,6 +274,7 @@ function ago(ts){if(!ts)return"—";const s=Date.now()/1000-ts;if(s<45)return"ju
 const fmt=ts=>ts?new Date(ts*1000).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"—";
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3000)}
 async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{"Content-Type":"application/json","X-LANLens":"1",...(opt.headers||{})}});
+ if(r.status===401&&!path.startsWith("/api/auth/")){showAuth();throw new Error("sign in required")}
  if(!r.ok){let m=r.statusText;try{m=(await r.json()).detail||m}catch{}throw new Error(m)}return r.json()}
 const q=()=>site?`?site=${encodeURIComponent(site)}`:"";
 
@@ -334,7 +363,8 @@ function render(){
       <div class="sub">${esc(mm&&mm!==dname(d)?mm:(d.name&&d.hostname?d.hostname:(d.notes||"")))}</div></div></div></td>
     <td class="hide-sm" style="${showSite?"":"display:none"}">${esc(d.site_name)}</td>
     <td class="mono">${esc(d.ip)}</td>
-    <td class="hide-sm"><div class="mono">${esc(d.mac)}</div><div class="sub">${esc(d.vendor||(d.randomized?"Randomized MAC":"Unknown vendor"))}</div></td>
+    <td class="hide-sm mono">${esc(d.mac)}</td>
+    <td class="hide-sm">${d.vendor?esc(d.vendor):`<span class="sub">${d.randomized?"Randomized MAC":"Unknown"}</span>`}</td>
     <td class="hide-sm">${LABELS[dtype(d)]}<div class="sub">${esc(d.ai_os||"")}${d.port_count?`${d.ai_os?" · ":""}${d.port_count} port${d.port_count>1?"s":""}`:""}</div></td>
     <td class="hide-sm">${o?`<span class="owner">${avatar(o)}${esc(o.name)}</span>`:'<span class="sub">—</span>'}</td>
     <td>${statusCell(d)}</td></tr>`}).join("");
@@ -344,8 +374,8 @@ function setFilter(f){filter=f;document.querySelectorAll("#seg button").forEach(
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>setFilter(b.dataset.f));
 document.querySelectorAll("th[data-s]").forEach(th=>th.onclick=()=>{const k=th.dataset.s;sort=sort.k===k?{k,dir:-sort.dir}:{k,dir:1};render()});
 function setTab(t){tab=t;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
-  for(const [k,id] of [["devices","vDevices"],["people","vPeople"],["sites","vSites"],["activity","vActivity"]])$(id).hidden=t!==k;
-  if(t==="activity")loadEvents();if(t==="people")renderPeople();if(t==="sites")renderSites()}
+  for(const [k,id] of [["devices","vDevices"],["people","vPeople"],["sites","vSites"],["activity","vActivity"],["settings","vSettings"]])$(id).hidden=t!==k;
+  if(t==="activity")loadEvents();if(t==="people")renderPeople();if(t==="sites")renderSites();if(t==="settings")renderSettings()}
 
 async function scanNow(){const r=await api("/api/scan"+q(),{method:"POST"});toast(`Scanning ${r.started.length} site(s)…`);setTimeout(load,1500);setTimeout(load,8000)}
 async function markAllKnown(){if(!confirm(`Mark every device${site?" at "+siteName(site):""} as recognized?`))return;await api("/api/devices/known-all"+q(),{method:"POST"});load()}
@@ -550,7 +580,75 @@ function poll(){if(polling)return;polling=setInterval(async()=>{if(!open){clearI
   if(d.job?.state!=="running"&&!["running","queued"].includes(d.ai_job?.state)){clearInterval(polling);polling=null;await load();refreshDrawer()}},2500)}
 async function doWake(){try{const r=await api(durl()+"/wake",{method:"POST"});toast("Magic packet sent to "+r.sent_to.join(", "))}catch(e){toast(e.message)}}
 
-load();setInterval(()=>{if(!document.hidden)load()},15000);
+/* ---------- sign-in ---------- */
+let auth={enabled:false,user:null},timer=null;
+async function boot(){
+  try{auth=await api("/api/auth/me")}catch{auth={enabled:false}}
+  if(auth.enabled&&!auth.user)return showAuth();
+  $("authwrap").classList.remove("show");
+  $("userChip").textContent=auth.enabled&&auth.user?"👤 "+auth.user:"";
+  await load();
+  if(!timer)timer=setInterval(()=>{if(!document.hidden&&!$("authwrap").classList.contains("show"))load()},15000);
+}
+function showAuth(){
+  const setup=auth.setup_required,w=$("authwrap");
+  $("authcard").innerHTML=`<div class="brand" style="font-size:20px">🔭 LANLens</div>
+   <h2>${setup?"Create the first account":"Sign in"}</h2>
+   ${setup?`<div class="sub">The one-time setup code is printed in the hub's log (<span class="mono">docker logs lanlens</span>).</div>`:""}
+   <form class="form" onsubmit="event.preventDefault();${setup?"doSetup()":"doLogin()"}">
+     <label>Username<input id="aUser" autocomplete="username" autocapitalize="off" required></label>
+     <label>Password<input id="aPass" type="password" autocomplete="${setup?"new-password":"current-password"}" required ${setup?'minlength="8"':""}></label>
+     ${setup?`<label>Setup code<input id="aCode" class="mono" placeholder="ABC123-DEF456" required></label>`:""}
+     <div class="err" id="aErr" style="padding:0"></div>
+     <button class="primary" id="aBtn" type="submit">${setup?"Create account":"Sign in"}</button>
+   </form>`;
+  w.classList.add("show");setTimeout(()=>$("aUser")?.focus(),50);
+}
+async function authPost(path,body){$("aBtn").disabled=true;$("aErr").textContent="";
+  try{await api(path,{method:"POST",body:JSON.stringify(body)});await boot()}
+  catch(e){$("aErr").textContent=e.message;$("aBtn").disabled=false}}
+const doLogin=()=>authPost("/api/auth/login",{username:$("aUser").value,password:$("aPass").value});
+const doSetup=()=>authPost("/api/auth/setup",{username:$("aUser").value,password:$("aPass").value,code:$("aCode").value});
+async function signOut(){await api("/api/auth/logout",{method:"POST"}).catch(()=>{});auth.user=null;showAuth()}
+
+/* ---------- settings ---------- */
+function themePref(){try{return localStorage.getItem("ll.theme")||"system"}catch{return"system"}}
+function setTheme(v){try{localStorage.setItem("ll.theme",v)}catch{};applyTheme(v);renderSettings()}
+async function renderSettings(){
+  const pref=themePref();
+  let html=`<div class="setcard"><h3>Appearance</h3>
+    <div class="seg" style="width:max-content">${[["system","🖥️ System"],["light","☀️ Light"],["dark","🌙 Dark"]].map(([v,l])=>`<button class="${pref===v?"on":""}" onclick="setTheme('${v}')">${l}</button>`).join("")}</div>
+    <div class="sub">System follows your computer's light/dark setting and switches automatically.</div></div>`;
+  if(auth.enabled&&auth.user){
+    let users=[];try{users=await api("/api/users")}catch{}
+    html+=`<div class="setcard"><h3>Your account</h3>
+      <div>Signed in as <b>${esc(auth.user)}</b></div>
+      <form class="form" onsubmit="event.preventDefault();changePw()">
+        <label>Current password<input id="pwCur" type="password" autocomplete="current-password" required></label>
+        <label>New password<input id="pwNew" type="password" autocomplete="new-password" minlength="8" required></label>
+        <div class="actions"><button class="primary" type="submit">Change password</button><span class="spacer"></span><button type="button" onclick="signOut()">Sign out</button></div>
+      </form></div>
+     <div class="setcard"><h3>Accounts</h3>
+      <div class="sub">Everyone with an account can see and manage all sites. Desktop apps linked to this hub use these accounts.</div>
+      <div>${users.map(u=>`<div class="userrow"><span class="av" style="background:var(--panel2);color:var(--text)">${esc(u.name[0].toUpperCase())}</span>
+        <span style="flex:1">${esc(u.name)}${u.name===auth.user?' <span class="sub">(you)</span>':""}</span>
+        ${u.name!==auth.user?`<button onclick="resetPw('${esc(u.name)}')">Set password</button><button class="danger" onclick="delUser('${esc(u.name)}')">Delete</button>`:""}</div>`).join("")}</div>
+      <form class="form" onsubmit="event.preventDefault();addUser()" style="grid-template-columns:1fr 1fr auto;align-items:end">
+        <label>New username<input id="nuName" autocapitalize="off" required></label>
+        <label>Password<input id="nuPass" type="password" autocomplete="new-password" minlength="8" required></label>
+        <button class="primary" type="submit">Add</button></form></div>`;
+  }else{
+    html+=`<div class="setcard"><h3>Accounts</h3><div class="sub">${local?.linked?"The hub is unreachable, so sign-in is unavailable; this app is showing only its own network."
+      :"This app isn't linked to a hub, so it has no sign-in. Accounts live on the hub; once you connect, this app asks you to sign in."}</div></div>`;
+  }
+  $("settingsBody").innerHTML=html;
+}
+async function changePw(){try{await api(`/api/users/${encodeURIComponent(auth.user)}`,{method:"PATCH",body:JSON.stringify({current_password:$("pwCur").value,password:$("pwNew").value})});toast("Password changed; other sessions were signed out");renderSettings()}catch(e){toast(e.message)}}
+async function addUser(){try{await api("/api/users",{method:"POST",body:JSON.stringify({username:$("nuName").value,password:$("nuPass").value})});toast("Account added");renderSettings()}catch(e){toast(e.message)}}
+async function resetPw(n){const pw=prompt(`New password for ${n} (8+ characters)`);if(!pw)return;try{await api(`/api/users/${encodeURIComponent(n)}`,{method:"PATCH",body:JSON.stringify({password:pw})});toast("Password set; their sessions were signed out")}catch(e){toast(e.message)}}
+async function delUser(n){if(!confirm(`Delete the account ${n}?`))return;try{await api(`/api/users/${encodeURIComponent(n)}`,{method:"DELETE"});renderSettings()}catch(e){toast(e.message)}}
+
+boot();
 </script>
 </body>
 </html>

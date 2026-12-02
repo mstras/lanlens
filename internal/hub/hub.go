@@ -261,10 +261,17 @@ func (h *Hub) serveWS(w http.ResponseWriter, r *http.Request) {
 			go func(m proto.Msg) {
 				req := httptest.NewRequest(m.Method, m.Path, strings.NewReader(m.Body))
 				req.Header.Set("Content-Type", "application/json")
+				for _, k := range []string{"Cookie", "X-LANLens"} {
+					if v := m.Headers[k]; v != "" {
+						req.Header.Set(k, v)
+					}
+				}
+				req.RemoteAddr = "agent-" + c.site + ":0" // per-site login throttling
 				rec := httptest.NewRecorder()
-				h.API.ServeHTTP(rec, req)
+				h.API.ServeHTTP(rec, req) // same login check as direct browser requests
 				_ = c.send(ctx, proto.Msg{T: "http_resp", ID: m.ID, Status: rec.Code,
-					CType: rec.Header().Get("Content-Type"), Body: rec.Body.String()})
+					CType: rec.Header().Get("Content-Type"), Body: rec.Body.String(),
+					SetCookie: rec.Header().Values("Set-Cookie")})
 			}(m)
 		}
 	}

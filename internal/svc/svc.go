@@ -4,17 +4,19 @@ package svc
 
 import (
 	"fmt"
+	"github.com/mstras/lanlens/internal/sysexec"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
+	"time"
 )
 
 const label = "com.lanlens.agent"
 
 func run(name string, args ...string) error {
-	out, err := exec.Command(name, args...).CombinedOutput()
+	out, err := sysexec.Command(name, args...).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("%s %s: %v: %s", name, strings.Join(args, " "), err, strings.TrimSpace(string(out)))
 	}
@@ -88,7 +90,28 @@ func Uninstall() error {
 	return nil
 }
 
+var (
+	instMu   sync.Mutex
+	instAt   time.Time
+	instLast bool
+)
+
+// Installed reports whether the background service is registered (cached for a minute;
+// the app polls this and probing it means launching a helper program).
 func Installed() bool {
+	instMu.Lock()
+	defer instMu.Unlock()
+	if time.Since(instAt) < time.Minute {
+		return instLast
+	}
+	instLast, instAt = installed(), time.Now()
+	return instLast
+}
+
+// Forget drops the cached Installed() answer (after install/uninstall).
+func Forget() { instMu.Lock(); instAt = time.Time{}; instMu.Unlock() }
+
+func installed() bool {
 	switch runtime.GOOS {
 	case "darwin":
 		_, err := os.Stat("/Library/LaunchDaemons/" + label + ".plist")
@@ -97,7 +120,7 @@ func Installed() bool {
 		_, err := os.Stat("/etc/systemd/system/lanlens-agent.service")
 		return err == nil
 	case "windows":
-		return exec.Command("schtasks", "/Query", "/TN", "LANLens Agent").Run() == nil
+		return sysexec.Command("schtasks", "/Query", "/TN", "LANLens Agent").Run() == nil
 	}
 	return false
 }

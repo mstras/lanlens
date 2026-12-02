@@ -2,7 +2,6 @@
 package cli
 
 import (
-	"crypto/subtle"
 	"flag"
 	"fmt"
 	"io"
@@ -15,6 +14,7 @@ import (
 	"syscall"
 
 	"github.com/mstras/lanlens/internal/agent"
+	"github.com/mstras/lanlens/internal/auth"
 	"github.com/mstras/lanlens/internal/core"
 	"github.com/mstras/lanlens/internal/env"
 	"github.com/mstras/lanlens/internal/hub"
@@ -68,8 +68,13 @@ func runHub() {
 	cfg.Role, cfg.Version = "hub", version
 	eng := core.New(cfg, st)
 	h := hub.New(eng)
-	api := eng.Handler()
-	h.API = api
+	authSvc := auth.New(st)
+	authSvc.Bootstrap(env.Str("ADMIN_USER", env.Str("AUTH_USER", "")), env.Str("ADMIN_PASSWORD", env.Str("AUTH_PASS", "")))
+	apiMux := http.NewServeMux()
+	authSvc.Routes(apiMux)
+	apiMux.Handle("/api/", eng.Handler())
+	api := authSvc.Middleware(apiMux)
+	h.API = api // tunnelled requests from agents get the same login check
 
 	if env.Bool("LOCAL_SCAN", true) {
 		const localID = "local"
@@ -90,30 +95,12 @@ func runHub() {
 	mux.Handle("/api/", api)
 	mux.Handle("/", web.Static())
 
-	var handler http.Handler = web.Guard(mux, false)
-	if u, p := env.Str("AUTH_USER", ""), env.Str("AUTH_PASS", ""); u != "" && p != "" {
-		handler = basicAuth(handler, u, p)
-	}
+	handler := web.Guard(mux, false)
 	addr := ":" + env.Str("PORT", "8484")
 	log.Printf("lanlens hub %s listening on %s (data in %s)", version, addr, dir)
+	authSvc.LogSetupHint()
 	go onSignal(func() { _ = st.Save() })
 	log.Fatal(http.ListenAndServe(addr, handler))
-}
-
-func basicAuth(next http.Handler, user, pass string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/healthz" || strings.HasPrefix(r.URL.Path, "/api/agent/") {
-			next.ServeHTTP(w, r)
-			return
-		}
-		u, pw, ok := r.BasicAuth()
-		if !ok || subtle.ConstantTimeCompare([]byte(u), []byte(user)) != 1 || subtle.ConstantTimeCompare([]byte(pw), []byte(pass)) != 1 {
-			w.Header().Set("WWW-Authenticate", `Basic realm="LANLens"`)
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
 }
 
 func runAgent(args []string) {
