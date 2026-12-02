@@ -36,6 +36,10 @@ A self-hosted, multi-site Fing replacement. Install the app at each location (yo
 |---|---|
 | ![Device detail with AI identification](docs/screenshots/device-detail.png) | ![People placed at sites](docs/screenshots/people.png) |
 
+| Internet health | Security checks |
+|---|---|
+| ![Internet health per site](docs/screenshots/internet.png) | ![Security findings and score](docs/screenshots/security.png) |
+
 **Sites**: health of each location, and one-time tokens for adding new ones:
 
 ![Sites](docs/screenshots/sites.png)

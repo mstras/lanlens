@@ -37,9 +37,33 @@ header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:
 .stat:hover{border-color:var(--hover)}
 .stat .n{font-size:24px;font-weight:650}
 .stat .l{color:var(--muted);font-size:12px}
-.tabs{display:flex;gap:4px;padding:10px 22px 0}
-.tab{background:none;border:none;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);padding:8px 10px}
-.tab.on{color:var(--text);border-color:var(--accent)}
+body{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--panel);border-right:1px solid var(--line);padding:16px 14px;display:flex;flex-direction:column;gap:4px;z-index:6}
+.side-brand{font-weight:700;font-size:18px;padding:4px 10px 12px;display:flex;align-items:center;gap:8px}
+.side-label{font-size:11.5px;color:var(--muted);padding:0 10px 4px;text-transform:uppercase;letter-spacing:.6px}
+.side .sitesel{width:100%;margin-bottom:12px}
+.nav-top{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:none;border-radius:8px;padding:9px 10px;font-weight:600;font-size:14.5px;color:var(--text)}
+.nav-top svg{width:20px;height:20px;flex:none;color:var(--muted)}
+.nav-top:hover,.nav-child:hover{background:var(--panel2)}
+.nav-top.on svg{color:var(--accent)}
+.nav-top.solo.on{background:var(--panel2)}
+.nav-children{margin:2px 0 4px 19px;border-left:2px solid var(--line);padding-left:10px;display:grid;gap:1px}
+.nav-child{position:relative;display:block;width:100%;text-align:left;background:none;border:none;border-radius:8px;padding:8px 12px;font-weight:600;font-size:14px;color:var(--muted)}
+.nav-child.on{color:var(--text);background:var(--panel2)}
+.nav-child.on::before{content:"";position:absolute;left:-12px;top:7px;bottom:7px;width:2px;border-radius:2px;background:var(--accent)}
+.side-sep{height:1px;background:var(--line);margin:12px 6px}
+.side-foot{margin-top:auto;display:grid;gap:8px;padding:12px 6px 2px;justify-items:start}
+.menu-btn{display:none;padding:6px 10px;font-size:18px;line-height:1}
+.app{min-width:0}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;padding:6px 0 20px}
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:8px;align-content:start}
+.tool h4{margin:0;font-size:15px;display:flex;gap:8px;align-items:center}
+@media (max-width:900px){
+  body{grid-template-columns:1fr}
+  .side{position:fixed;left:0;top:0;bottom:0;width:260px;transform:translateX(-100%);transition:transform .18s ease;z-index:45}
+  .side.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.4)}
+  .menu-btn{display:inline-block}
+}
 .toolbar{display:flex;gap:10px;padding:12px 22px;flex-wrap:wrap;align-items:center}
 .toolbar input[type=search]{flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
@@ -167,13 +191,32 @@ m.addEventListener&&m.addEventListener("change",function(){applyTheme()});applyT
 </script>
 </head>
 <body>
-<header>
-  <div class="brand">🔭 LANLens</div>
+<aside class="side" id="side">
+  <div class="side-brand">🔭 LANLens</div>
+  <div class="side-label">Network</div>
   <select class="sitesel" id="siteSel" onchange="setSite(this.value)"></select>
+  <button class="nav-top" id="navOverview" onclick="setTab('devices')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.6a10 10 0 0 1 14 0"/><path d="M8.5 16.3a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1"/></svg>Overview</button>
+  <div class="nav-children">
+    <button class="nav-child tab on" data-tab="devices" onclick="setTab('devices')">Devices</button>
+    <button class="nav-child tab" data-tab="people" onclick="setTab('people')">People</button>
+    <button class="nav-child tab" data-tab="activity" onclick="setTab('activity')">Timeline</button>
+    <button class="nav-child tab" data-tab="internet" onclick="setTab('internet')">Internet</button>
+    <button class="nav-child tab" data-tab="sites" onclick="setTab('sites')">Sites</button>
+    <button class="nav-child tab" data-tab="security" onclick="setTab('security')">Security</button>
+  </div>
+  <div class="side-sep"></div>
+  <button class="nav-top solo tab" data-tab="tools" onclick="setTab('tools')"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>Tools</button>
+  <button class="nav-top solo tab" data-tab="settings" onclick="setTab('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+  <div class="side-foot">
+    <span id="linkChip"></span>
+    <span class="userchip" id="userChip" onclick="setTab('settings')"></span>
+  </div>
+</aside>
+<div class="app">
+<header>
+  <button class="menu-btn" onclick="$('side').classList.toggle('open')" aria-label="Menu">☰</button>
   <div class="netinfo" id="netinfo"></div>
   <div class="spacer"></div>
-  <span class="userchip" id="userChip" onclick="setTab('settings')"></span>
-  <span id="linkChip"></span>
   <span class="sub" id="scaninfo"></span>
   <button class="primary admin" id="scanBtn" onclick="scanNow()">Scan now</button>
 </header>
@@ -185,15 +228,6 @@ m.addEventListener&&m.addEventListener("change",function(){applyTheme()});applyT
   <div class="stat" onclick="setFilter('unknown')"><div class="n" id="sUnknown">–</div><div class="l">Not yet recognized</div></div>
   <div class="stat" onclick="setTab('people')"><div class="n" id="sHome">–</div><div class="l" id="sHomeL">People here</div></div>
 </section>
-<nav class="tabs">
-  <button class="tab on" data-tab="devices" onclick="setTab('devices')">Devices</button>
-  <button class="tab" data-tab="people" onclick="setTab('people')">People</button>
-  <button class="tab" data-tab="sites" onclick="setTab('sites')">Sites</button>
-  <button class="tab" data-tab="internet" onclick="setTab('internet')">Internet</button>
-  <button class="tab" data-tab="security" onclick="setTab('security')">Security</button>
-  <button class="tab" data-tab="activity" onclick="setTab('activity')">Activity</button>
-  <button class="tab" data-tab="settings" onclick="setTab('settings')">Settings</button>
-</nav>
 
 <div id="vDevices">
   <div class="toolbar">
@@ -250,8 +284,10 @@ m.addEventListener&&m.addEventListener("change",function(){applyTheme()});applyT
   <main><div class="netcards" id="netGrid"></div></main></div>
 <div id="vSecurity" hidden><div class="toolbar"><span class="sub">Checks for risky open ports, port forwards opened through UPnP, and DNS tampering. Runs daily on every site.</span></div>
   <main><div class="seccards" id="secGrid"></div></main></div>
+<div id="vTools" hidden><main style="padding-top:14px"><div class="tools" id="toolsGrid"></div></main></div>
 <div id="vSettings" hidden><main><div class="setgrid" id="settingsBody"></div></main></div>
 
+</div><!-- /.app -->
 <div class="authwrap" id="authwrap"><div class="authcard" id="authcard"></div></div>
 <aside class="drawer" id="drawer"></aside>
 <div class="scrim" id="scrim" onclick="closeDrawer()"></div>
@@ -397,7 +433,9 @@ function setFilter(f){filter=f;document.querySelectorAll("#seg button").forEach(
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>setFilter(b.dataset.f));
 document.querySelectorAll("th[data-s]").forEach(th=>th.onclick=()=>{const k=th.dataset.s;sort=sort.k===k?{k,dir:-sort.dir}:{k,dir:1};render()});
 function setTab(t){tab=t;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
-  for(const [k,id] of [["devices","vDevices"],["people","vPeople"],["sites","vSites"],["internet","vInternet"],["security","vSecurity"],["activity","vActivity"],["settings","vSettings"]])$(id).hidden=t!==k;
+  for(const [k,id] of [["devices","vDevices"],["people","vPeople"],["sites","vSites"],["internet","vInternet"],["security","vSecurity"],["activity","vActivity"],["tools","vTools"],["settings","vSettings"]])$(id).hidden=t!==k;
+  $("navOverview").classList.toggle("on",["devices","people","activity","internet","sites","security"].includes(t));
+  $("side").classList.remove("open");if(t==="tools")renderTools();
   if(t==="internet")renderInternet();if(t==="security")renderSecurity();
   if(t==="activity")loadEvents();if(t==="people")renderPeople();if(t==="sites")renderSites();if(t==="settings")renderSettings()}
 
@@ -659,6 +697,24 @@ async function renderSecurity(quiet){
   if(list.some(x=>x.running)&&!secPolling)secPolling=setTimeout(()=>{secPolling=null;if(tab==="security")renderSecurity(true)},3000);
 }
 async function runSec(id){try{await api(`/api/sites/${id}/security-check`,{method:"POST"});toast("Security check started; it also port-scans devices that need it");renderSecurity()}catch(e){toast(e.message)}}
+
+/* ---------- tools ---------- */
+function renderTools(){
+  const sites=(status?.sites||[]).filter(s=>s.enrolled),one=site||sites[0]?.id,sn=siteName(one);
+  const card=(icon,title,desc,btn,admin)=>`<div class="tool"><h4>${icon} ${title}</h4><div class="sub">${desc}</div><div class="actions${admin?" admin":""}">${btn}</div></div>`;
+  $("toolsGrid").innerHTML=[
+    card("📷","Camera check","Find cameras and other recording devices on a network, for example on a rental's Wi-Fi.",`<button class="primary" onclick="cameraCheck()">Run camera check</button>`),
+    card("🚀","Speed test",`Measure download, upload and latency${site?" at "+esc(sn):" at each site"}.`,
+      (site?[one]:sites.map(s=>s.id)).map(id=>`<button id="sp_${id}" onclick="runSpeed('${id}').then(()=>setTab('internet'))">${esc(siteName(id))}</button>`).join(""),true),
+    card("🛡️","Security check","Look for risky open ports, UPnP port forwards and DNS tampering.",
+      (site?[one]:sites.map(s=>s.id)).map(id=>`<button onclick="runSec('${id}');setTab('security')">${esc(siteName(id))}</button>`).join(""),true),
+    card("✨","Identify devices with AI",status?.ai?.enabled?"Ask AI to work out the make, model and software of every device that isn't identified yet.":"Set AI_PROVIDER and AI_API_KEY on the hub to enable this.",
+      `<button onclick="identifyAll()" ${status?.ai?.enabled?"":"disabled"}>Identify all</button>`,true),
+    card("🔍","Scan now","Sweep the network right away instead of waiting for the next scheduled scan.",`<button onclick="scanNow()">Scan ${site?esc(sn):"all sites"}</button>`,true),
+    card("✅","Mark all known","Clear the NEW badge on every device once you've reviewed them.",`<button onclick="markAllKnown()">Mark all known</button>`,true),
+    card("📄","Export","Download every device as a spreadsheet (CSV).",`<a href="/api/export.csv"><button>Export CSV</button></a>`),
+  ].join("");
+}
 
 /* ---------- camera check ---------- */
 const CAM_VENDORS=/hikvision|dahua|reolink|amcrest|wyze|arlo|ring|eufy|axis|foscam|tp-link.*tapo|blink|swann|lorex|annke|uniview|yi technology|hangzhou|shenzhen/i;
