@@ -130,7 +130,7 @@ pre.ev{white-space:pre-wrap;word-break:break-word;font-size:11.5px;background:va
 .banner{margin:12px 22px 0;padding:10px 14px;border-radius:10px;border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.08);display:flex;gap:12px;align-items:center;font-size:13px}
 .banner.info{border-color:rgba(59,130,246,.35);background:rgba(59,130,246,.08)}
 .sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;padding:6px 0 20px}
-.scard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px}
+.scard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px;align-content:start}
 .scard h4{margin:0;font-size:15px;display:flex;gap:8px;align-items:center}
 .code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;word-break:break-all;user-select:all}
 .k-arrived{color:var(--green)}.k-left{color:var(--muted)}.k-identified{color:var(--violet)}
@@ -145,6 +145,18 @@ pre.ev{white-space:pre-wrap;word-break:break-word;font-size:11.5px;background:va
 .userrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .userrow:last-child{border-bottom:none}
 .userchip{font-size:12.5px;color:var(--muted);cursor:pointer}
+.ro .admin{display:none!important}
+.netcards,.seccards{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px;padding:6px 0 20px}
+.big{font-size:26px;font-weight:650}
+.spark{width:100%;height:70px;display:block}
+.sev{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px;letter-spacing:.3px;text-transform:uppercase;flex:none}
+.sev-high{background:rgba(239,68,68,.15);color:var(--red)}.sev-medium{background:rgba(245,158,11,.15);color:var(--amber)}
+.sev-low{background:rgba(59,130,246,.15);color:var(--sky)}.sev-info{background:rgba(139,152,168,.15);color:var(--muted)}
+.finding{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.finding:last-child{border-bottom:none}
+.score{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:700;border:4px solid var(--line)}
+.k-internet_down{color:var(--red)}.k-internet_up{color:var(--green)}.k-security{color:var(--violet)}
+.netpill{display:inline-flex;align-items:center;gap:5px}
 </style>
 <script>
 /* apply theme before first paint: ll.theme = system | light | dark */
@@ -163,7 +175,7 @@ m.addEventListener&&m.addEventListener("change",function(){applyTheme()});applyT
   <span class="userchip" id="userChip" onclick="setTab('settings')"></span>
   <span id="linkChip"></span>
   <span class="sub" id="scaninfo"></span>
-  <button class="primary" id="scanBtn" onclick="scanNow()">Scan now</button>
+  <button class="primary admin" id="scanBtn" onclick="scanNow()">Scan now</button>
 </header>
 <div id="banners"></div>
 <div class="err" id="err"></div>
@@ -177,6 +189,8 @@ m.addEventListener&&m.addEventListener("change",function(){applyTheme()});applyT
   <button class="tab on" data-tab="devices" onclick="setTab('devices')">Devices</button>
   <button class="tab" data-tab="people" onclick="setTab('people')">People</button>
   <button class="tab" data-tab="sites" onclick="setTab('sites')">Sites</button>
+  <button class="tab" data-tab="internet" onclick="setTab('internet')">Internet</button>
+  <button class="tab" data-tab="security" onclick="setTab('security')">Security</button>
   <button class="tab" data-tab="activity" onclick="setTab('activity')">Activity</button>
   <button class="tab" data-tab="settings" onclick="setTab('settings')">Settings</button>
 </nav>
@@ -190,8 +204,10 @@ m.addEventListener&&m.addEventListener("change",function(){applyTheme()});applyT
     </div>
     <select id="typeFilter" onchange="render()"><option value="">All types</option></select>
     <select id="ownerFilter" onchange="render()"></select>
-    <button id="aiAllBtn" onclick="identifyAll()" hidden title="Ask AI to identify every online device not yet identified">✨ Identify all</button>
-    <button onclick="markAllKnown()">Mark all known</button>
+    <select id="viewSel" onchange="applyView(this.value)" title="Saved views"></select>
+    <button onclick="cameraCheck()" title="Look for cameras on this network, e.g. in a rental">📷 Camera check</button>
+    <button id="aiAllBtn" class="admin" onclick="identifyAll()" hidden title="Ask AI to identify every online device not yet identified">✨ Identify all</button>
+    <button class="admin" onclick="markAllKnown()">Mark all known</button>
     <a href="/api/export.csv"><button>Export CSV</button></a>
   </div>
   <main>
@@ -209,13 +225,13 @@ m.addEventListener&&m.addEventListener("change",function(){applyTheme()});applyT
 
 <div id="vPeople" hidden>
   <div class="toolbar"><span class="sub">People are placed at a site when any of their phones, watches, tablets or laptops is on that network.</span>
-    <span class="spacer"></span><button class="primary" onclick="editPerson()">+ Add person</button></div>
+    <span class="spacer"></span><button class="primary admin" onclick="editPerson()">+ Add person</button></div>
   <main><div class="people" id="peopleGrid"></div></main>
 </div>
 
 <div id="vSites" hidden>
   <div class="toolbar"><span class="sub" id="sitesHint"></span><span class="spacer"></span>
-    <button class="primary" id="addSiteBtn" onclick="addSite()">+ Add site</button></div>
+    <button class="primary admin" id="addSiteBtn" onclick="addSite()">+ Add site</button></div>
   <main><div class="sites" id="sitesGrid"></div></main>
 </div>
 
@@ -230,6 +246,10 @@ m.addEventListener&&m.addEventListener("change",function(){applyTheme()});applyT
   <main id="events"></main>
 </div>
 
+<div id="vInternet" hidden><div class="toolbar"><span class="sub">Each agent checks its connection every minute and runs a speed test every few hours. Outages are recorded and alerted when the connection returns.</span></div>
+  <main><div class="netcards" id="netGrid"></div></main></div>
+<div id="vSecurity" hidden><div class="toolbar"><span class="sub">Checks for risky open ports, port forwards opened through UPnP, and DNS tampering. Runs daily on every site.</span></div>
+  <main><div class="seccards" id="secGrid"></div></main></div>
 <div id="vSettings" hidden><main><div class="setgrid" id="settingsBody"></div></main></div>
 
 <div class="authwrap" id="authwrap"><div class="authcard" id="authcard"></div></div>
@@ -284,7 +304,8 @@ async function load(){
     [devices,status,people,local]=await Promise.all([api("/api/devices"),api("/api/status"),api("/api/people"),lp]);
     if(site&&!siteObj(site))site="";
     $("err").textContent="";renderStatus();render();
-    if(tab==="people")renderPeople();if(tab==="sites")renderSites();
+    if(tab==="people")renderPeople();if(tab==="sites")renderSites();if(tab==="internet")renderInternet();if(tab==="security")renderSecurity(true);
+    fillViews();
   }catch(e){$("err").textContent="Can't reach LANLens: "+e.message}
 }
 function setSite(v){site=v;try{localStorage.setItem("ll.site",v)}catch{};renderStatus();render();if(tab==="activity")loadEvents();if(tab==="sites")renderSites()}
@@ -303,7 +324,9 @@ function renderStatus(){
   $("sHome").textContent=people.length?`${here.length}/${people.length}`:"–";
   $("sHomeL").textContent=site?`People at ${siteName(site)}`:"People at a site";
   const s=siteObj(site);
-  $("netinfo").innerHTML=(s?`<span>Network <b>${esc((s.networks||[]).join(", ")||"—")}</b></span><span>Gateway <b>${esc(s.gateway||"—")}</b></span>`
+  const ni=s?.net;
+  $("netinfo").innerHTML=(s?`<span>Network <b>${esc((s.networks||[]).join(", ")||"—")}</b></span>`+
+     (ni&&ni.known?`<span class="netpill">Internet <b style="color:${ni.up?"var(--green)":"var(--red)"}">${ni.up?"up":"down"}</b>${ni.up&&ni.latency_ms!=null?` <b>${ni.latency_ms} ms</b>`:""}</span>`:`<span>Gateway <b>${esc(s.gateway||"—")}</b></span>`)
      :`<span><b>${sites.filter(x=>x.fresh).length}</b> of ${sites.length} sites reporting</span>`)+
    `<span>Alerts <b>${status.alerts?"on":"off"}</b></span><span>AI <b>${status.ai.enabled?esc(status.ai.provider):"off"}</b></span>`+
    (here.length?`<span>Here <b>${here.map(p=>esc((p.emoji||"")+p.name)).join(", ")}</b></span>`:"");
@@ -374,7 +397,8 @@ function setFilter(f){filter=f;document.querySelectorAll("#seg button").forEach(
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>setFilter(b.dataset.f));
 document.querySelectorAll("th[data-s]").forEach(th=>th.onclick=()=>{const k=th.dataset.s;sort=sort.k===k?{k,dir:-sort.dir}:{k,dir:1};render()});
 function setTab(t){tab=t;document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
-  for(const [k,id] of [["devices","vDevices"],["people","vPeople"],["sites","vSites"],["activity","vActivity"],["settings","vSettings"]])$(id).hidden=t!==k;
+  for(const [k,id] of [["devices","vDevices"],["people","vPeople"],["sites","vSites"],["internet","vInternet"],["security","vSecurity"],["activity","vActivity"],["settings","vSettings"]])$(id).hidden=t!==k;
+  if(t==="internet")renderInternet();if(t==="security")renderSecurity();
   if(t==="activity")loadEvents();if(t==="people")renderPeople();if(t==="sites")renderSites();if(t==="settings")renderSettings()}
 
 async function scanNow(){const r=await api("/api/scan"+q(),{method:"POST"});toast(`Scanning ${r.started.length} site(s)…`);setTimeout(load,1500);setTimeout(load,8000)}
@@ -449,9 +473,16 @@ function renderPeople(){
       <div class="top">${avatar(p)}<div style="flex:1"><h4>${esc(p.name)}</h4><div class="sub">${p.device_count} device${p.device_count===1?"":"s"} · ${p.online_count} online</div></div>
         <button onclick="event.stopPropagation();editPerson(${p.id})">✎</button></div>
       <div>${state}${p.notify?' <span class="pill" style="background:rgba(167,139,250,.15);color:var(--violet)">🔔 alerts</span>':""}</div>
+      ${timeLine(p)}
       <div class="chips">${mine.map(d=>`<span class="chip ${d.online&&d.site_fresh?"":"off"}" title="${esc(dname(d))} · ${esc(d.site_name)}">${ICONS[dtype(d)]} ${esc(dname(d)).slice(0,22)}</span>`).join("")||'<span class="sub">No devices yet. Open a device and set its owner.</span>'}</div>
     </div>`}).join("")||'<div class="empty">No people yet. Add someone, then assign devices to them.</div>';
 }
+const hm=sec=>{sec=Math.round(sec/60);return sec<60?sec+"m":Math.floor(sec/60)+"h"+(sec%60?" "+sec%60+"m":"")};
+function timeLine(p){
+  const t=Object.entries(p.time_today||{}).filter(([,v])=>v>=60).sort((a,b)=>b[1]-a[1]);
+  const w=Object.entries(p.time_7d||{}).filter(([,v])=>v>=60).sort((a,b)=>b[1]-a[1]);
+  if(!t.length&&!w.length)return"";
+  return `<div class="sub">${t.length?"Today: "+t.map(([k,v])=>`${esc(siteName(k))} ${hm(v)}`).join(" · "):""}${t.length&&w.length?"<br>":""}${w.length?"7 days: "+w.map(([k,v])=>`${esc(siteName(k))} ${hm(v)}`).join(" · "):""}</div>`}
 function showPersonDevices(id){$("ownerFilter").value=String(id);setSite("");setFilter("all")}
 let pEdit={};
 function editPerson(id){
@@ -476,7 +507,7 @@ async function deletePerson(id){if(!confirm("Delete this person? Their devices b
 
 /* ---------- activity ---------- */
 const EVLABEL={new:"New device",online:"Came online",offline:"Went offline",ip_change:"IP changed",portscan:"Port scan",wake:"Wake-on-LAN",
-  arrived:"Arrived",left:"Left",identified:"AI identified"};
+  arrived:"Arrived",left:"Left",identified:"AI identified",internet_down:"Internet down",internet_up:"Internet back",security:"Security check"};
 async function loadEvents(){
   const k=$("evKind").value,params=new URLSearchParams({limit:300});if(k)params.set("kind",k);if(site)params.set("site",site);
   const ev=await api("/api/events?"+params);
@@ -542,7 +573,7 @@ async function refreshDrawer(){
     <label>Notes<textarea id="fNotes" rows="2">${esc(d.notes||"")}</textarea></label>
     <div class="checks"><label><input type="checkbox" id="fKnown" ${d.known?"checked":""}> Recognized</label>
       <label><input type="checkbox" id="fWatch" ${d.watched?"checked":""}> Alert when it goes on/offline</label></div>
-    <div class="actions"><button class="primary" onclick="save()">Save</button><span class="spacer"></span>
+    <div class="actions admin"><button class="primary" onclick="save()">Save</button><span class="spacer"></span>
       <button class="danger" onclick="forget()">Forget device</button></div>
   </div></div>
   <div class="sec"><h3>Details</h3><div class="kv">
@@ -580,13 +611,99 @@ function poll(){if(polling)return;polling=setInterval(async()=>{if(!open){clearI
   if(d.job?.state!=="running"&&!["running","queued"].includes(d.ai_job?.state)){clearInterval(polling);polling=null;await load();refreshDrawer()}},2500)}
 async function doWake(){try{const r=await api(durl()+"/wake",{method:"POST"});toast("Magic packet sent to "+r.sent_to.join(", "))}catch(e){toast(e.message)}}
 
+/* ---------- internet ---------- */
+function spark(points,key,color,h=70){
+  if(points.length<2)return `<div class="sub">${points.length?"One test so far.":"No speed tests yet."}</div>`;
+  const W=360,vals=points.map(p=>p[key]),t0=points[0].ts,t1=points[points.length-1].ts||t0+1;
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*0.15,hi*0.05,1);lo=Math.max(0,lo-pad);hi+=pad;
+  const xy=points.map(p=>[((p.ts-t0)/(t1-t0||1))*W,h-4-((p[key]-lo)/(hi-lo))*(h-12)]);
+  return `<svg class="spark" viewBox="0 0 ${W} ${h}" preserveAspectRatio="none"><polyline fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" points="${xy.map(a=>a.join(",")).join(" ")}"/></svg>
+    <div class="sub" style="display:flex;justify-content:space-between"><span>${fmt(t0)}</span><span>${Math.round(Math.min(...vals))}–${Math.round(Math.max(...vals))}</span></div>`}
+let netCache=[];
+async function renderInternet(){
+  try{netCache=await api("/api/internet")}catch(e){return}
+  const list=netCache.filter(n=>!site||n.site===site);
+  $("netGrid").innerHTML=list.map(n=>{
+    const st=n.status,sp=(n.speed||[]).filter(x=>!x.error).slice().reverse(),last=sp[sp.length-1];
+    const state=!st||!st.known?'<span class="pill away">waiting for first check</span>':st.up?`<span class="pill home">Up · ${st.latency_ms??"—"} ms</span>`:`<span class="pill" style="background:rgba(239,68,68,.15);color:var(--red)">Down since ${fmt(st.since)}</span>`;
+    const up=v=>v==null?"—":v+"%";
+    return `<div class="scard"><h4>${esc(n.site_name)} ${!n.fresh?'<span class="pill away">agent offline</span>':""}</h4>
+      <div>${state}</div>
+      <div class="kv"><div>ISP</div><div>${esc(st?.isp||last?.isp||"—")}</div><div>Public IP</div><div class="mono">${esc(st?.public_ip||last?.public_ip||"—")}</div>
+        <div>Uptime</div><div>24h ${up(n.uptime_24h)} · 7d ${up(n.uptime_7d)} · 30d ${up(n.uptime_30d)}</div>
+        <div>Last speed test</div><div>${last?`<b>↓ ${last.down_mbps}</b> / <b>↑ ${last.up_mbps}</b> Mbit/s · ${last.latency_ms} ms · ${ago(last.ts)}`:"—"}</div></div>
+      <div><div class="sub">Download (Mbit/s)</div>${spark(sp,"down_mbps","var(--accent)")}<div class="sub">Upload (Mbit/s)</div>${spark(sp,"up_mbps","var(--violet)",50)}</div>
+      ${(n.outages||[]).length?`<details><summary>${n.outages.length} recent outage${n.outages.length>1?"s":""}</summary>${n.outages.map(o=>`<div class="ev"><span class="t">${fmt(o.start)}</span><span>down for ${hm(Math.max(60,o.end-o.start))}</span></div>`).join("")}</details>`:'<div class="sub">No outages recorded.</div>'}
+      <div class="actions"><button class="admin" id="sp_${n.site}" onclick="runSpeed('${n.site}')" ${n.fresh?"":"disabled"}>Run speed test</button></div></div>`}).join("")||'<div class="empty">No sites yet.</div>';
+}
+async function runSpeed(id){const b=$("sp_"+id);b.disabled=true;b.innerHTML='<span class="spin"></span> Testing (~20s)…';
+  try{const r=await api(`/api/sites/${id}/speedtest`,{method:"POST"});toast(r.error?"Speed test failed: "+r.error:`↓ ${r.down_mbps} / ↑ ${r.up_mbps} Mbit/s`)}catch(e){toast(e.message)}renderInternet()}
+
+/* ---------- security ---------- */
+let secPolling=null;
+async function renderSecurity(quiet){
+  let data;try{data=await api("/api/security")}catch(e){return}
+  const list=data.filter(x=>!site||x.site===site);
+  const color=sc=>sc>=85?"var(--green)":sc>=60?"var(--amber)":"var(--red)";
+  $("secGrid").innerHTML=list.map(x=>{
+    const r=x.report,maps=(r?.mappings||[]);
+    return `<div class="scard"><div style="display:flex;gap:14px;align-items:center">
+        <div class="score" style="border-color:${color(x.score)};color:${color(x.score)}">${x.score}</div>
+        <div style="flex:1"><h4 style="margin:0">${esc(x.site_name)}</h4><div class="sub">${x.checked?"Router checked "+ago(x.checked):"Router not checked yet"} · ${x.findings.length} finding${x.findings.length===1?"":"s"}</div></div>
+        <button class="admin" onclick="runSec('${x.site}')" ${x.running||!x.fresh?"disabled":""}>${x.running?'<span class="spin"></span> Checking…':"Run check"}</button></div>
+      <div>${x.findings.map(f=>`<div class="finding"><span class="sev sev-${f.severity}">${f.severity}</span><div><div>${esc(f.title)}</div><div class="sub">${esc(f.detail)}</div>
+        ${f.mac?`<a class="sub" style="color:var(--accent);cursor:pointer" onclick="openDrawer('${f.site}','${f.mac}')">Open device →</a>`:""}</div></div>`).join("")||'<div class="sub">✅ Nothing found. Devices that haven\'t been port-scanned yet are scanned during the check.</div>'}</div>
+      ${r?`<div class="kv"><div>UPnP</div><div>${r.upnp?`on · ${maps.length} port forward${maps.length===1?"":"s"}`:"off (good)"}</div>
+        <div>DNS</div><div>${r.dns_hijack?'<span style="color:var(--red)">tampering suspected</span>':"looks normal"}${r.nx_redirect?" · redirects unknown domains":""}</div>
+        ${r.external_ip?`<div>WAN IP (router)</div><div class="mono">${esc(r.external_ip)}</div>`:""}</div>`:""}</div>`}).join("")||'<div class="empty">No sites yet.</div>';
+  if(list.some(x=>x.running)&&!secPolling)secPolling=setTimeout(()=>{secPolling=null;if(tab==="security")renderSecurity(true)},3000);
+}
+async function runSec(id){try{await api(`/api/sites/${id}/security-check`,{method:"POST"});toast("Security check started; it also port-scans devices that need it");renderSecurity()}catch(e){toast(e.message)}}
+
+/* ---------- camera check ---------- */
+const CAM_VENDORS=/hikvision|dahua|reolink|amcrest|wyze|arlo|ring|eufy|axis|foscam|tp-link.*tapo|blink|swann|lorex|annke|uniview|yi technology|hangzhou|shenzhen/i;
+function camReasons(d){
+  const r=[],ports=(d.ports||[]).map(p=>p.port),ev=JSON.stringify(d.evidence||{}).toLowerCase();
+  if(["camera","doorbell"].includes(dtype(d)))r.push("identified as a "+LABELS[dtype(d)].toLowerCase());
+  if(ports.some(p=>[554,8554,10554].includes(p)))r.push("video stream port (RTSP) open");
+  if(ports.includes(1935))r.push("streaming port (RTMP) open");
+  if(d.vendor&&CAM_VENDORS.test(d.vendor))r.push("made by a camera vendor ("+d.vendor+")");
+  if(/rtsp|onvif|camera|_axis-video|ipcam/.test(ev))r.push("advertises camera services");
+  if(/cam|ipc|nvr|dvr/i.test(d.hostname||""))r.push("hostname looks like a camera");
+  return r}
+async function cameraCheck(scan){
+  const scope=devices.filter(d=>inSite(d)&&d.online&&d.site_fresh);
+  if(scan){const todo=scope.filter(d=>!d.ports_scanned);toast(`Scanning ${todo.length} device(s) for camera ports…`);
+    for(const d of todo){try{await api(`/api/devices/${d.site}/${d.mac}/portscan`,{method:"POST"})}catch{}}
+    await new Promise(r=>setTimeout(r,4000));await load();}
+  const hits=scope.map(d=>[d,camReasons(d)]).filter(([,r])=>r.length),unscanned=scope.filter(d=>!d.ports_scanned).length;
+  modal(`<h3>📷 Camera check${site?" · "+esc(siteName(site)):""}</h3>
+   <div class="sub">${scope.length} online device${scope.length===1?"":"s"} checked.${unscanned?` ${unscanned} haven't been port-scanned, so a camera without a recognizable brand could be missed.`:""}</div>
+   ${hits.length?hits.map(([d,r])=>`<div class="finding"><span>${ICONS[dtype(d)]}</span><div><b>${esc(dname(d))}</b> <span class="mono sub">${esc(d.ip)}</span><div class="sub">${r.map(esc).join(" · ")}</div></div></div>`).join("")
+     :`<div class="pill home" style="justify-self:start">No likely cameras found</div>`}
+   <div class="actions">${unscanned?`<button class="primary admin" onclick="closeModal();cameraCheck(true)">Scan ${unscanned} device${unscanned===1?"":"s"} &amp; re-check</button>`:""}<button onclick="closeModal()">Close</button></div>`)}
+
+/* ---------- saved views ---------- */
+function views(){try{return JSON.parse(localStorage.getItem("ll.views")||"[]")}catch{return[]}}
+function fillViews(){const v=views(),sel=$("viewSel");
+  sel.innerHTML=`<option value="">Views…</option>`+v.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join("")+
+   `<option value="__save">💾 Save current view…</option>`+(v.length?`<option value="__del">🗑 Delete a view…</option>`:"");sel.value=""}
+function applyView(v){
+  if(v==="__save"){const name=prompt("Name this view");if(name){const all=views();all.push({name,q:$("q").value,filter,type:$("typeFilter").value,owner:$("ownerFilter").value,site});
+    try{localStorage.setItem("ll.views",JSON.stringify(all))}catch{};toast("View saved")}fillViews();return}
+  if(v==="__del"){const all=views(),n=prompt("Delete which view?\n"+all.map((x,i)=>`${i+1}. ${x.name}`).join("\n"));const i=+n-1;
+    if(all[i]){all.splice(i,1);try{localStorage.setItem("ll.views",JSON.stringify(all))}catch{}}fillViews();return}
+  const x=views()[+v];if(!x)return;
+  $("q").value=x.q||"";$("typeFilter").value=x.type||"";$("ownerFilter").value=x.owner||"";setSite(x.site||"");setFilter(x.filter||"all");fillViews()}
+
 /* ---------- sign-in ---------- */
 let auth={enabled:false,user:null},timer=null;
 async function boot(){
   try{auth=await api("/api/auth/me")}catch{auth={enabled:false}}
   if(auth.enabled&&!auth.user)return showAuth();
   $("authwrap").classList.remove("show");
-  $("userChip").textContent=auth.enabled&&auth.user?"👤 "+auth.user:"";
+  $("userChip").textContent=auth.enabled&&auth.user?"👤 "+auth.user+(auth.role==="viewer"?" (view only)":""):"";
+  document.body.classList.toggle("ro",auth.enabled&&auth.role==="viewer");
   await load();
   if(!timer)timer=setInterval(()=>{if(!document.hidden&&!$("authwrap").classList.contains("show"))load()},15000);
 }
@@ -620,7 +737,8 @@ async function renderSettings(){
     <div class="seg" style="width:max-content">${[["system","🖥️ System"],["light","☀️ Light"],["dark","🌙 Dark"]].map(([v,l])=>`<button class="${pref===v?"on":""}" onclick="setTheme('${v}')">${l}</button>`).join("")}</div>
     <div class="sub">System follows your computer's light/dark setting and switches automatically.</div></div>`;
   if(auth.enabled&&auth.user){
-    let users=[];try{users=await api("/api/users")}catch{}
+    let users=[],tokens=[];try{users=await api("/api/users")}catch{};try{tokens=await api("/api/tokens")}catch{}
+    const admin=auth.role!=="viewer";
     html+=`<div class="setcard"><h3>Your account</h3>
       <div>Signed in as <b>${esc(auth.user)}</b></div>
       <form class="form" onsubmit="event.preventDefault();changePw()">
@@ -632,11 +750,26 @@ async function renderSettings(){
       <div class="sub">Everyone with an account can see and manage all sites. Desktop apps linked to this hub use these accounts.</div>
       <div>${users.map(u=>`<div class="userrow"><span class="av" style="background:var(--panel2);color:var(--text)">${esc(u.name[0].toUpperCase())}</span>
         <span style="flex:1">${esc(u.name)}${u.name===auth.user?' <span class="sub">(you)</span>':""}</span>
-        ${u.name!==auth.user?`<button onclick="resetPw('${esc(u.name)}')">Set password</button><button class="danger" onclick="delUser('${esc(u.name)}')">Delete</button>`:""}</div>`).join("")}</div>
-      <form class="form" onsubmit="event.preventDefault();addUser()" style="grid-template-columns:1fr 1fr auto;align-items:end">
+        ${admin?`<select onchange="setRole('${esc(u.name)}',this.value)" style="padding:5px 8px"><option value="admin" ${u.role==="admin"?"selected":""}>Admin</option><option value="viewer" ${u.role==="viewer"?"selected":""}>View only</option></select>`:`<span class="sub">${u.role==="viewer"?"View only":"Admin"}</span>`}
+        ${u.name!==auth.user&&admin?`<button onclick="resetPw('${esc(u.name)}')">Set password</button><button class="danger" onclick="delUser('${esc(u.name)}')">Delete</button>`:""}</div>`).join("")}</div>
+      <form class="form admin" onsubmit="event.preventDefault();addUser()" style="grid-template-columns:1fr 1fr auto auto;align-items:end">
         <label>New username<input id="nuName" autocapitalize="off" required></label>
         <label>Password<input id="nuPass" type="password" autocomplete="new-password" minlength="8" required></label>
-        <button class="primary" type="submit">Add</button></form></div>`;
+        <label>Role<select id="nuRole"><option value="admin">Admin</option><option value="viewer">View only</option></select></label>
+        <button class="primary" type="submit">Add</button></form></div>
+     <div class="setcard admin"><h3>API tokens</h3>
+      <div class="sub">For scripts, Home Assistant and AI assistants: send <span class="mono">Authorization: Bearer &lt;token&gt;</span>. View-only tokens can't change anything.</div>
+      <div>${tokens.map(t=>`<div class="userrow"><span style="flex:1"><b>${esc(t.name)}</b> <span class="sub">${t.role==="viewer"?"view only":"admin"} · created ${ago(t.created)}${t.last_used?" · used "+ago(t.last_used):""}</span></span>
+        <button class="danger" onclick="delToken('${t.id}')">Revoke</button></div>`).join("")||'<div class="sub">No tokens.</div>'}</div>
+      <form class="form" onsubmit="event.preventDefault();addToken()" style="grid-template-columns:1fr auto auto;align-items:end">
+        <label>Token name<input id="tkName" placeholder="e.g. Home Assistant" required></label>
+        <label>Access<select id="tkRole"><option value="viewer">View only</option><option value="admin">Admin</option></select></label>
+        <button class="primary" type="submit">Create</button></form>
+      <div id="tkNew"></div></div>
+     <div class="setcard"><h3>Integrations</h3>
+      <div class="kv"><div>MCP server</div><div><span class="mono">${esc((local?.hub_url||location.origin)+"/mcp")}</span><div class="sub">Add it to an AI assistant as a remote MCP server with a view-only token.</div></div>
+        <div>Home Assistant</div><div class="sub">Set <span class="mono">MQTT_URL</span> on the hub; people, watched devices and each site's internet sensors appear automatically.</div>
+        <div>Webhooks</div><div class="sub">Set <span class="mono">WEBHOOK_URLS</span> to receive every event as JSON.</div></div></div>`;
   }else{
     html+=`<div class="setcard"><h3>Accounts</h3><div class="sub">${local?.linked?"The hub is unreachable, so sign-in is unavailable; this app is showing only its own network."
       :"This app isn't linked to a hub, so it has no sign-in. Accounts live on the hub; once you connect, this app asks you to sign in."}</div></div>`;
@@ -644,7 +777,11 @@ async function renderSettings(){
   $("settingsBody").innerHTML=html;
 }
 async function changePw(){try{await api(`/api/users/${encodeURIComponent(auth.user)}`,{method:"PATCH",body:JSON.stringify({current_password:$("pwCur").value,password:$("pwNew").value})});toast("Password changed; other sessions were signed out");renderSettings()}catch(e){toast(e.message)}}
-async function addUser(){try{await api("/api/users",{method:"POST",body:JSON.stringify({username:$("nuName").value,password:$("nuPass").value})});toast("Account added");renderSettings()}catch(e){toast(e.message)}}
+async function setRole(n,role){try{await api(`/api/users/${encodeURIComponent(n)}`,{method:"PATCH",body:JSON.stringify({role})});toast("Role updated")}catch(e){toast(e.message)}renderSettings()}
+async function addToken(){try{const r=await api("/api/tokens",{method:"POST",body:JSON.stringify({name:$("tkName").value,role:$("tkRole").value})});
+  await renderSettings();$("tkNew").innerHTML=`<div class="banner info" style="margin:0;display:grid"><b>Copy this token now; it won't be shown again.</b><div class="code">${esc(r.token)}</div></div>`}catch(e){toast(e.message)}}
+async function delToken(id){if(!confirm("Revoke this token? Anything using it stops working."))return;await api(`/api/tokens/${id}`,{method:"DELETE"});renderSettings()}
+async function addUser(){try{await api("/api/users",{method:"POST",body:JSON.stringify({username:$("nuName").value,password:$("nuPass").value,role:$("nuRole").value})});toast("Account added");renderSettings()}catch(e){toast(e.message)}}
 async function resetPw(n){const pw=prompt(`New password for ${n} (8+ characters)`);if(!pw)return;try{await api(`/api/users/${encodeURIComponent(n)}`,{method:"PATCH",body:JSON.stringify({password:pw})});toast("Password set; their sessions were signed out")}catch(e){toast(e.message)}}
 async function delUser(n){if(!confirm(`Delete the account ${n}?`))return;try{await api(`/api/users/${encodeURIComponent(n)}`,{method:"DELETE"});renderSettings()}catch(e){toast(e.message)}}
 

@@ -44,7 +44,12 @@ A self-hosted, multi-site Fing replacement. Install the app at each location (yo
 
 ## Features
 
-ARP discovery (raw sockets when privileged, unprivileged fallback otherwise) · offline OUI vendor database · reverse DNS via your router · mDNS/Bonjour and UPnP/SSDP fingerprinting · TCP port scan with banners and HTTP titles · ping · Wake-on-LAN · device types · AI identification (make, model, OS, software) via Gemini, OpenAI, Anthropic or Ollama · people and location · alerts · activity timeline · CSV export.
+ARP discovery (raw sockets when privileged, unprivileged fallback otherwise) · offline OUI vendor database · reverse DNS via your router · mDNS/Bonjour and UPnP/SSDP fingerprinting · TCP port scan with banners and HTTP titles · ping · Wake-on-LAN · device types · AI identification (make, model, OS, software) via Gemini, OpenAI, Anthropic or Ollama · people and location with time at each site · alerts · activity timeline · saved views · CSV export · light/dark mode.
+
+- **Internet health:** every site checks its connection each minute and runs a speed test every few hours. You get uptime (24h/7d/30d), an outage history, speed graphs, and your ISP and public IP. Outages are alerted when they start, and again with their length once the connection is back.
+- **Security checks:** daily, per site, with a score. They flag risky open ports (Telnet, unauthenticated Docker/ADB/Redis, FTP, RDP, VNC, TR-069…), port forwards apps opened on the router through UPnP, DNS tampering and ISP typo-redirection, and a router admin page without HTTPS. New high-severity findings are alerted.
+- **Camera check:** one click, e.g. on a rental's Wi-Fi. It lists devices that look like cameras (type, RTSP/RTMP ports, camera vendors, camera services), and can port-scan the rest first.
+- **Integrations:** API tokens, a read-only **MCP server** for AI assistants, **Home Assistant** via MQTT auto-discovery, and **webhooks** for every event.
 
 ## 1. Hub
 
@@ -87,11 +92,24 @@ The hub requires an account. On first start it logs a one-time setup code:
 auth: no accounts yet. Open the hub and create the first one with setup code 3DA8AF-2F46FB …
 ```
 
-Open the hub, enter a username, a password and that code. You can also set `ADMIN_USER` / `ADMIN_PASSWORD` to create the first account automatically. Add more accounts under **Settings → Accounts**.
+Open the hub, enter a username, a password and that code. You can also set `ADMIN_USER` / `ADMIN_PASSWORD` to create the first account automatically. Add more accounts under **Settings → Accounts**, as **Admin** or **View only**.
 
 Desktop apps linked to the hub sign in with the same accounts. The sign-in goes through the agent's tunnel, so the app can't show other sites without one. An unlinked app shows only its own network and has no sign-in.
 
 Sessions last 30 days (HttpOnly cookies), and passwords are hashed with PBKDF2-SHA256. Failed sign-ins are rate-limited.
+
+## Integrations
+
+**API tokens.** Create them under **Settings → API tokens** (view-only or admin) and send `Authorization: Bearer llt_…`.
+
+**MCP server.** `https://<hub>/mcp` (Streamable HTTP, read-only). Add it to an AI assistant as a remote MCP server with a view-only token. Tools: `list_sites`, `list_devices`, `get_device`, `who_is_home`, `recent_events`, `internet_status`, `security_findings`.
+
+**Home Assistant.** Set `MQTT_URL` (e.g. `mqtt://user:pass@homeassistant.local:1883`). With MQTT discovery on, you get:
+- a `device_tracker` per person (`home` on the hub's site, the site name elsewhere, `not_home` when away)
+- a tracker per *watched* device
+- per site: internet connectivity, latency, download/upload speed and devices online
+
+**Webhooks.** `WEBHOOK_URLS=https://…` POSTs every event as JSON, with the device, person and site resolved.
 
 ## Configuration (environment)
 
@@ -114,6 +132,13 @@ Sessions last 30 days (HttpOnly cookies), and passwords are hashed with PBKDF2-S
 | `ALERT_URLS` | — | Comma-separated, see below |
 | `ALERT_ON_NEW` / `ALERT_ON_WATCHED` / `ALERT_ON_PERSON` / `ALERT_ON_IP_CHANGE` | `true`/`true`/`true`/`false` | |
 | `EVENT_RETENTION_DAYS` | `90` | |
+| `NET_MONITOR` / `NET_CHECK_INTERVAL` | `true` / `60` | Internet reachability check (seconds) |
+| `SPEEDTEST_INTERVAL_HOURS` / `SPEEDTEST_URL` | `6` / Cloudflare | Scheduled speed tests (`0` = only on demand) |
+| `SECURITY_CHECK_HOURS` | `24` | Automatic security check per site (`0` = only on demand) |
+| `WEBHOOK_URLS` | — | Comma-separated; every event is POSTed as JSON |
+| `MQTT_URL` | — | `mqtt://` or `mqtts://` broker for Home Assistant |
+| `MQTT_DISCOVERY_PREFIX` / `MQTT_BASE_TOPIC` | `homeassistant` / `lanlens` | |
+| `HA_HOME_SITE` | `local` | Site (id or name) that counts as `home` in Home Assistant |
 | `ADMIN_USER` / `ADMIN_PASSWORD` | — | Create the first account on startup (only if none exist). Otherwise use the setup code from the log |
 | `LANLENS_SIMULATE` | — | Path to a JSON file describing a fake network (demos and testing) |
 

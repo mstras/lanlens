@@ -17,6 +17,7 @@ import (
 
 	"github.com/mstras/lanlens/internal/ai"
 	"github.com/mstras/lanlens/internal/core"
+	"github.com/mstras/lanlens/internal/fp"
 	"github.com/mstras/lanlens/internal/local"
 	"github.com/mstras/lanlens/internal/model"
 	"github.com/mstras/lanlens/internal/proto"
@@ -31,6 +32,7 @@ type Options struct {
 	Interval time.Duration
 	Scanner  *scan.Scanner
 	SimFile  string
+	Net      *fp.NetMonitor
 	Engine   core.Config // AI/alerts used only when not linked to a hub
 
 	// Desktop hooks
@@ -80,7 +82,7 @@ func Start(opt Options) (*Runtime, error) {
 		}
 		return rt.local.Exec(job)
 	}
-	rt.local = &local.Runner{Scanner: opt.Scanner, Interval: opt.Interval, Passive: true, SimFile: opt.SimFile,
+	rt.local = &local.Runner{Scanner: opt.Scanner, Interval: opt.Interval, Passive: true, SimFile: opt.SimFile, Net: opt.Net,
 		OnSweep: func(sw model.Sweep) {
 			rt.Eng.ApplySweep(rt.siteID(), sw)
 			if up := rt.uplink(); up != nil {

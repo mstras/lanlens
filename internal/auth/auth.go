@@ -33,8 +33,27 @@ const (
 
 type ctxKey struct{}
 
+// Principal is who a request runs as: a signed-in user or an API token.
+type Principal struct {
+	Name  string
+	Role  string // admin | viewer
+	Token bool
+}
+
+func (p Principal) Admin() bool { return p.Role != "viewer" }
+
+// From returns the principal for a request that passed Middleware.
+func From(r *http.Request) Principal { p, _ := r.Context().Value(ctxKey{}).(Principal); return p }
+
 // UserFrom returns the signed-in user name for a request that passed Middleware.
-func UserFrom(r *http.Request) string { s, _ := r.Context().Value(ctxKey{}).(string); return s }
+func UserFrom(r *http.Request) string { return From(r).Name }
+
+func roleOf(r string) string {
+	if r == "viewer" {
+		return "viewer"
+	}
+	return "admin"
+}
 
 type Service struct {
 	S         *store.Store
@@ -80,8 +99,10 @@ func validName(n string) bool {
 	return true
 }
 
-// SetPassword creates or updates a user.
-func (a *Service) SetPassword(name, pw string) error {
+// SetPassword creates or updates a user (keeping their role).
+func (a *Service) SetPassword(name, pw string) error { return a.setUser(name, pw, "") }
+
+func (a *Service) setUser(name, pw, role string) error {
 	name = strings.TrimSpace(name)
 	if !validName(name) {
 		return errors.New("username may use letters, digits and . _ - @ (max 64)")
@@ -98,7 +119,11 @@ func (a *Service) SetPassword(name, pw string) error {
 	a.S.Lock()
 	if old := a.S.Users[strings.ToLower(name)]; old != nil {
 		u.Created = old.Created
+		if role == "" {
+			role = old.Role
+		}
 	}
+	u.Role = roleOf(role)
 	a.S.Users[strings.ToLower(name)] = u
 	a.S.Touch()
 	a.S.Unlock()
@@ -184,6 +209,33 @@ func (a *Service) startSession(w http.ResponseWriter, r *http.Request, user stri
 		SameSite: http.SameSiteLaxMode, MaxAge: int(sessionTTL.Seconds())})
 }
 
+// principal authenticates a request by API token (Authorization: Bearer llt_…) or session cookie.
+func (a *Service) principal(r *http.Request) (Principal, bool) {
+	if h := r.Header.Get("Authorization"); strings.HasPrefix(h, "Bearer llt_") {
+		k := tokenKey(strings.TrimPrefix(h, "Bearer "))
+		a.S.Lock()
+		defer a.S.Unlock()
+		for _, t := range a.S.Tokens {
+			if subtle.ConstantTimeCompare([]byte(t.Hash), []byte(k)) == 1 {
+				if model.Now()-t.LastUsed > 300 {
+					t.LastUsed = model.Now()
+					a.S.Touch()
+				}
+				return Principal{Name: "token:" + t.Name, Role: roleOf(t.Role), Token: true}, true
+			}
+		}
+		return Principal{}, false
+	}
+	name := a.Session(r)
+	if name == "" {
+		return Principal{}, false
+	}
+	a.S.RLock()
+	role := roleOf(a.S.Users[strings.ToLower(name)].Role)
+	a.S.RUnlock()
+	return Principal{Name: name, Role: role}, true
+}
+
 // Session returns the user for the request's cookie, sliding its expiry.
 func (a *Service) Session(r *http.Request) string {
 	c, err := r.Cookie(CookieName)
@@ -220,7 +272,8 @@ func errJSON(w http.ResponseWriter, code int, msg string) {
 	writeJSON(w, code, map[string]string{"detail": msg})
 }
 
-// Middleware requires a session for /api/* except auth, agent and health endpoints.
+// Middleware requires a session or API token for /api/* except auth, agent and health endpoints.
+// Viewers (and viewer tokens) may only read, plus change their own password.
 func (a *Service) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
@@ -228,16 +281,30 @@ func (a *Service) Middleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		u := a.Session(r)
-		if u == "" {
+		a.Require(next).ServeHTTP(w, r)
+	})
+}
+
+// Require authenticates every request to h (used for /mcp as well as /api).
+func (a *Service) Require(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		pr, ok := a.principal(r)
+		if !ok {
 			errJSON(w, http.StatusUnauthorized, "sign in required")
 			return
 		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, u)))
+		readOnly := r.Method == http.MethodGet || r.Method == http.MethodHead
+		ownPassword := r.Method == http.MethodPatch && strings.EqualFold(r.URL.Path, "/api/users/"+pr.Name)
+		if !pr.Admin() && !readOnly && !ownPassword && r.URL.Path != "/mcp" {
+			errJSON(w, http.StatusForbidden, "this account is read-only")
+			return
+		}
+		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, pr)))
 	})
 }
 
 type creds struct {
+	Role            string `json:"role"`
 	Username        string `json:"username"`
 	Password        string `json:"password"`
 	Code            string `json:"code"`
@@ -247,10 +314,9 @@ type creds struct {
 // Routes registers /api/auth/* and /api/users*.
 func (a *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/auth/me", func(w http.ResponseWriter, r *http.Request) {
-		u := a.Session(r)
 		out := map[string]any{"enabled": true, "user": nil, "setup_required": a.userCount() == 0}
-		if u != "" {
-			out["user"] = u
+		if pr, ok := a.principal(r); ok {
+			out["user"], out["role"] = pr.Name, pr.Role
 		}
 		writeJSON(w, 200, out)
 	})
@@ -315,7 +381,7 @@ func (a *Service) Routes(mux *http.ServeMux) {
 		a.S.RLock()
 		var out []map[string]any
 		for _, u := range a.S.Users {
-			out = append(out, map[string]any{"name": u.Name, "created": u.Created})
+			out = append(out, map[string]any{"name": u.Name, "created": u.Created, "role": roleOf(u.Role)})
 		}
 		a.S.RUnlock()
 		sort.Slice(out, func(i, j int) bool {
@@ -333,7 +399,7 @@ func (a *Service) Routes(mux *http.ServeMux) {
 			errJSON(w, 409, "that username is taken")
 			return
 		}
-		if err := a.SetPassword(c.Username, c.Password); err != nil {
+		if err := a.setUser(c.Username, c.Password, roleOf(c.Role)); err != nil {
 			errJSON(w, 400, err.Error())
 			return
 		}
@@ -350,7 +416,26 @@ func (a *Service) Routes(mux *http.ServeMux) {
 			errJSON(w, 404, "no such user")
 			return
 		}
-		if strings.EqualFold(u.Name, UserFrom(r)) && !a.verify(u.Name, c.CurrentPassword) {
+		me := From(r)
+		if c.Role != "" { // role change (admins only; keep at least one admin)
+			if !me.Admin() {
+				errJSON(w, 403, "only admins can change roles")
+				return
+			}
+			if roleOf(c.Role) == "viewer" && a.admins(u.Name) == 0 {
+				errJSON(w, 400, "keep at least one admin account")
+				return
+			}
+			a.S.Lock()
+			u.Role = roleOf(c.Role)
+			a.S.Touch()
+			a.S.Unlock()
+			if c.Password == "" {
+				writeJSON(w, 200, map[string]bool{"ok": true})
+				return
+			}
+		}
+		if strings.EqualFold(u.Name, me.Name) && !a.verify(u.Name, c.CurrentPassword) {
 			errJSON(w, 403, "current password is wrong")
 			return
 		}
@@ -385,6 +470,10 @@ func (a *Service) Routes(mux *http.ServeMux) {
 			errJSON(w, 400, "can't delete the last account")
 			return
 		}
+		if roleOf(a.S.Users[name].Role) == "admin" && a.adminsLocked(name) == 0 {
+			errJSON(w, 400, "keep at least one admin account")
+			return
+		}
 		delete(a.S.Users, name)
 		for k, s := range a.S.Sessions {
 			if strings.EqualFold(s.User, name) {
@@ -392,6 +481,60 @@ func (a *Service) Routes(mux *http.ServeMux) {
 			}
 		}
 		a.S.Touch()
+		writeJSON(w, 200, map[string]bool{"ok": true})
+	})
+}
+
+// admins counts admin accounts other than `except`.
+func (a *Service) admins(except string) int {
+	a.S.RLock()
+	defer a.S.RUnlock()
+	return a.adminsLocked(except)
+}
+
+func (a *Service) adminsLocked(except string) int {
+	n := 0
+	for _, u := range a.S.Users {
+		if roleOf(u.Role) == "admin" && !strings.EqualFold(u.Name, except) {
+			n++
+		}
+	}
+	return n
+}
+
+// TokenRoutes registers /api/tokens (admins create read-only or admin API tokens).
+func (a *Service) TokenRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/tokens", func(w http.ResponseWriter, r *http.Request) {
+		a.S.RLock()
+		out := []map[string]any{}
+		for _, t := range a.S.Tokens {
+			out = append(out, map[string]any{"id": t.ID, "name": t.Name, "role": roleOf(t.Role), "created": t.Created, "last_used": t.LastUsed})
+		}
+		a.S.RUnlock()
+		sort.Slice(out, func(i, j int) bool { return out[i]["created"].(float64) < out[j]["created"].(float64) })
+		writeJSON(w, 200, out)
+	})
+	mux.HandleFunc("POST /api/tokens", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Name, Role string }
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		in.Name = strings.TrimSpace(in.Name)
+		if in.Name == "" || len(in.Name) > 64 {
+			errJSON(w, 400, "give the token a name")
+			return
+		}
+		tok := "llt_" + randHex(24)
+		t := &model.Token{ID: randHex(4), Name: in.Name, Role: roleOf(in.Role), Hash: tokenKey(tok), Created: model.Now()}
+		a.S.Lock()
+		a.S.Tokens[t.ID] = t
+		a.S.Touch()
+		a.S.Unlock()
+		writeJSON(w, 200, map[string]any{"id": t.ID, "name": t.Name, "role": t.Role, "token": tok})
+	})
+	mux.HandleFunc("DELETE /api/tokens/{id}", func(w http.ResponseWriter, r *http.Request) {
+		a.S.Lock()
+		delete(a.S.Tokens, r.PathValue("id"))
+		a.S.Touch()
+		a.S.Unlock()
 		writeJSON(w, 200, map[string]bool{"ok": true})
 	})
 }

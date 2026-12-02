@@ -106,8 +106,11 @@ func (h *Hub) Exec(site string, job model.Job) (json.RawMessage, error) {
 		return nil, err
 	}
 	timeout := 30 * time.Second
-	if job.Kind == "portscan" {
+	switch job.Kind {
+	case "portscan":
 		timeout = 10 * time.Minute
+	case "speedtest", "secscan":
+		timeout = 2 * time.Minute
 	}
 	select {
 	case m := <-ch:

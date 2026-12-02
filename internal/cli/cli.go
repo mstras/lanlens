@@ -17,9 +17,12 @@ import (
 	"github.com/mstras/lanlens/internal/auth"
 	"github.com/mstras/lanlens/internal/core"
 	"github.com/mstras/lanlens/internal/env"
+	"github.com/mstras/lanlens/internal/ha"
 	"github.com/mstras/lanlens/internal/hub"
 	"github.com/mstras/lanlens/internal/local"
+	"github.com/mstras/lanlens/internal/mcp"
 	"github.com/mstras/lanlens/internal/model"
+	"github.com/mstras/lanlens/internal/mqtt"
 	"github.com/mstras/lanlens/internal/store"
 	"github.com/mstras/lanlens/internal/svc"
 	"github.com/mstras/lanlens/internal/web"
@@ -72,6 +75,7 @@ func runHub() {
 	authSvc.Bootstrap(env.Str("ADMIN_USER", env.Str("AUTH_USER", "")), env.Str("ADMIN_PASSWORD", env.Str("AUTH_PASS", "")))
 	apiMux := http.NewServeMux()
 	authSvc.Routes(apiMux)
+	authSvc.TokenRoutes(apiMux)
 	apiMux.Handle("/api/", eng.Handler())
 	api := authSvc.Middleware(apiMux)
 	h.API = api // tunnelled requests from agents get the same login check
@@ -80,7 +84,7 @@ func runHub() {
 		const localID = "local"
 		eng.EnsureSite(localID, env.Str("SITE_NAME", "Home"), true)
 		r := &local.Runner{Scanner: env.Scanner(), Interval: env.Interval(), Passive: env.Bool("PASSIVE", true),
-			SimFile: os.Getenv("LANLENS_SIMULATE")}
+			SimFile: os.Getenv("LANLENS_SIMULATE"), Net: env.NetMonitor()}
 		r.OnSweep = func(sw model.Sweep) { eng.ApplySweep(localID, sw) }
 		h.LocalSite, h.LocalExec = localID, r.Exec
 		r.Start()
@@ -93,6 +97,12 @@ func runHub() {
 		_, _ = io.WriteString(w, `{"ok":true,"app":"lanlens","role":"hub"}`)
 	})
 	mux.Handle("/api/", api)
+	mux.Handle("/mcp", authSvc.Require(&mcp.Server{API: apiMux, Version: version}))
+
+	if u := env.Str("MQTT_URL", ""); u != "" {
+		(&ha.Publisher{E: eng, C: &mqtt.Client{URL: u}, Discovery: env.Str("MQTT_DISCOVERY_PREFIX", "homeassistant"),
+			Base: env.Str("MQTT_BASE_TOPIC", "lanlens"), HomeSite: env.Str("HA_HOME_SITE", "local")}).Start()
+	}
 	mux.Handle("/", web.Static())
 
 	handler := web.Guard(mux, false)
@@ -113,7 +123,7 @@ func runAgent(args []string) {
 	_ = fs.Parse(args)
 
 	rt, err := agent.Start(agent.Options{Dir: *dir, Version: version, Interval: env.Interval(), Scanner: env.Scanner(),
-		SimFile: os.Getenv("LANLENS_SIMULATE"), Engine: env.Engine()})
+		SimFile: os.Getenv("LANLENS_SIMULATE"), Net: env.NetMonitor(), Engine: env.Engine()})
 	if err != nil {
 		log.Fatal(err)
 	}

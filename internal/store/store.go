@@ -21,6 +21,9 @@ type data struct {
 	People     map[int]*model.Person     `json:"people"`
 	Events     []model.Event             `json:"events"`
 	Users      map[string]*model.User    `json:"users,omitempty"`
+	Tokens     map[string]*model.Token   `json:"tokens,omitempty"`
+	Speed      []model.SpeedTest         `json:"speed,omitempty"`
+	Outages    []model.Outage            `json:"outages,omitempty"`
 	Sessions   map[string]*model.Session `json:"sessions,omitempty"`
 	NextPerson int                       `json:"next_person"`
 	NextEvent  int64                     `json:"next_event"`
@@ -31,6 +34,7 @@ type Store struct {
 	data
 	path  string
 	dirty bool
+	hooks []func(model.Event)
 }
 
 func Key(site, mac string) string { return site + "|" + mac }
@@ -63,6 +67,9 @@ func Open(path string) (*Store, error) {
 	if s.Sessions == nil {
 		s.Sessions = map[string]*model.Session{}
 	}
+	if s.Tokens == nil {
+		s.Tokens = map[string]*model.Token{}
+	}
 	for _, st := range s.Sites {
 		st.Connected = false
 	}
@@ -73,6 +80,26 @@ func Open(path string) (*Store, error) {
 // Touch marks the store dirty; call with the lock held.
 func (s *Store) Touch() { s.dirty = true }
 
+// OnEvent hooks run (in a goroutine, after the caller releases the lock) for every new event.
+func (s *Store) OnEvent(f func(model.Event)) { s.hooks = append(s.hooks, f) }
+
+// AddSpeed / AddOutage record internet-health history (call with the write lock held).
+func (s *Store) AddSpeed(t model.SpeedTest) {
+	s.Speed = append(s.Speed, t)
+	if len(s.Speed) > 5000 {
+		s.Speed = append([]model.SpeedTest(nil), s.Speed[len(s.Speed)-4500:]...)
+	}
+	s.dirty = true
+}
+
+func (s *Store) AddOutage(o model.Outage) {
+	s.Outages = append(s.Outages, o)
+	if len(s.Outages) > 2000 {
+		s.Outages = append([]model.Outage(nil), s.Outages[len(s.Outages)-1800:]...)
+	}
+	s.dirty = true
+}
+
 // AddEvent appends an event; call with the write lock held.
 func (s *Store) AddEvent(e model.Event) model.Event {
 	e.ID = s.NextEvent
@@ -81,6 +108,9 @@ func (s *Store) AddEvent(e model.Event) model.Event {
 		e.TS = model.Now()
 	}
 	s.Events = append(s.Events, e)
+	for _, h := range s.hooks {
+		go h(e)
+	}
 	if len(s.Events) > maxEvents {
 		s.Events = append([]model.Event(nil), s.Events[len(s.Events)-maxEvents*9/10:]...)
 	}

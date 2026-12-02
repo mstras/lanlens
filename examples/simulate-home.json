@@ -1,11 +1,164 @@
-{"gateway":"192.168.1.1","networks":["192.168.1.0/24"],
- "hosts":[
-  {"mac":"04:d4:c4:11:22:01","ip":"192.168.1.1"},
-  {"mac":"00:1b:21:aa:aa:0c","ip":"192.168.1.10","hostname":"homeserver.lan","self":true},
-  {"mac":"d8:31:34:00:00:05","ip":"192.168.1.41","evidence":{"ssdp":{"server":"Roku/12.5.0 UPnP/1.0","devices":[{"manufacturer":"Roku","modelName":"Roku Ultra","modelNumber":"4802X","friendlyName":"Living Room Roku"}]}}},
-  {"mac":"7a:11:22:33:44:0a","ip":"192.168.1.101","hostname":"Sams-iPhone.local","evidence":{"mdns":{"host":"Sams-iPhone.local","services":{"Sam's iPhone [_companion-link._tcp]":{"type":"_companion-link._tcp","port":49153}},"device_info":{"model":"iPhone16,2"}}}},
-  {"mac":"5c:aa:fd:00:00:06","ip":"192.168.1.42","evidence":{"mdns":{"host":"Sonos-Kitchen.local","services":{"Kitchen [_sonos._tcp]":{"type":"_sonos._tcp","port":1443,"txt":{"mdl":"Sonos One (Gen 2)"}}}}}},
-  {"mac":"a4:cf:12:00:00:07","ip":"192.168.1.60","hostname":"ESP_3A1F2C.lan"},
-  {"mac":"ec:b5:fa:00:00:08","ip":"192.168.1.61","evidence":{"ssdp":{"server":"Linux/3.14 UPnP/1.0 IpBridge/1.65.0","devices":[{"manufacturer":"Signify","modelName":"Philips hue bridge 2015","modelNumber":"BSB002","friendlyName":"Hue Bridge"}]}}},
-  {"mac":"f2:00:00:00:00:99","ip":"192.168.1.150"}
- ]}
+{
+ "gateway": "192.168.1.1",
+ "networks": [
+  "192.168.1.0/24"
+ ],
+ "hosts": [
+  {
+   "mac": "04:d4:c4:11:22:01",
+   "ip": "192.168.1.1"
+  },
+  {
+   "mac": "00:1b:21:aa:aa:0c",
+   "ip": "192.168.1.10",
+   "hostname": "homeserver.lan",
+   "self": true
+  },
+  {
+   "mac": "d8:31:34:00:00:05",
+   "ip": "192.168.1.41",
+   "evidence": {
+    "ssdp": {
+     "server": "Roku/12.5.0 UPnP/1.0",
+     "devices": [
+      {
+       "manufacturer": "Roku",
+       "modelName": "Roku Ultra",
+       "modelNumber": "4802X",
+       "friendlyName": "Living Room Roku"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "mac": "7a:11:22:33:44:0a",
+   "ip": "192.168.1.101",
+   "hostname": "Sams-iPhone.local",
+   "evidence": {
+    "mdns": {
+     "host": "Sams-iPhone.local",
+     "services": {
+      "Sam's iPhone [_companion-link._tcp]": {
+       "type": "_companion-link._tcp",
+       "port": 49153
+      }
+     },
+     "device_info": {
+      "model": "iPhone16,2"
+     }
+    }
+   }
+  },
+  {
+   "mac": "5c:aa:fd:00:00:06",
+   "ip": "192.168.1.42",
+   "evidence": {
+    "mdns": {
+     "host": "Sonos-Kitchen.local",
+     "services": {
+      "Kitchen [_sonos._tcp]": {
+       "type": "_sonos._tcp",
+       "port": 1443,
+       "txt": {
+        "mdl": "Sonos One (Gen 2)"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "mac": "a4:cf:12:00:00:07",
+   "ip": "192.168.1.60",
+   "hostname": "ESP_3A1F2C.lan"
+  },
+  {
+   "mac": "ec:b5:fa:00:00:08",
+   "ip": "192.168.1.61",
+   "evidence": {
+    "ssdp": {
+     "server": "Linux/3.14 UPnP/1.0 IpBridge/1.65.0",
+     "devices": [
+      {
+       "manufacturer": "Signify",
+       "modelName": "Philips hue bridge 2015",
+       "modelNumber": "BSB002",
+       "friendlyName": "Hue Bridge"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "mac": "f2:00:00:00:00:99",
+   "ip": "192.168.1.150"
+  }
+ ],
+ "internet": {
+  "down": false,
+  "latency_ms": 11.8,
+  "down_mbps": 486.2,
+  "up_mbps": 41.7,
+  "isp": "Example Fiber",
+  "public_ip": "203.0.113.24"
+ },
+ "security": {
+  "upnp": true,
+  "external_ip": "203.0.113.24",
+  "mappings": [
+   {
+    "external_port": 32400,
+    "protocol": "TCP",
+    "internal_ip": "192.168.1.10",
+    "internal_port": 32400,
+    "description": "Plex Media Server",
+    "enabled": true
+   },
+   {
+    "external_port": 3074,
+    "protocol": "UDP",
+    "internal_ip": "192.168.1.150",
+    "internal_port": 3074,
+    "description": "Xbox",
+    "enabled": true
+   }
+  ],
+  "dns_hijack": false,
+  "nx_redirect": true,
+  "dns_detail": "nonexistent domains resolve to 92.242.132.24"
+ },
+ "ports": {
+  "a4:cf:12:00:00:07": [
+   {
+    "port": 23,
+    "proto": "tcp",
+    "service": "telnet"
+   },
+   {
+    "port": 80,
+    "proto": "tcp",
+    "service": "http"
+   }
+  ],
+  "04:d4:c4:11:22:01": [
+   {
+    "port": 53,
+    "proto": "tcp",
+    "service": "dns"
+   },
+   {
+    "port": 80,
+    "proto": "tcp",
+    "service": "http"
+   }
+  ],
+  "5c:aa:fd:00:00:06": [
+   {
+    "port": 1400,
+    "proto": "tcp",
+    "service": "sonos"
+   }
+  ]
+ }
+}

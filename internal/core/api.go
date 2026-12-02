@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mstras/lanlens/internal/model"
 	"github.com/mstras/lanlens/internal/scan"
@@ -68,6 +69,9 @@ func publicSite(s *model.Site, fresh bool) map[string]any {
 // Handler returns the JSON API (mounted under /api/).
 func (e *Engine) Handler() http.Handler {
 	mux := http.NewServeMux()
+
+	e.internetRoutes(mux)
+	e.securityRoutes(mux)
 
 	mux.HandleFunc("GET /api/status", func(w http.ResponseWriter, r *http.Request) {
 		e.S.RLock()
@@ -368,11 +372,13 @@ func (e *Engine) Handler() http.Handler {
 	mux.HandleFunc("GET /api/people", func(w http.ResponseWriter, r *http.Request) {
 		type pOut struct {
 			model.Person
-			DeviceCount  int     `json:"device_count"`
-			OnlineCount  int     `json:"online_count"`
-			TrackedCount int     `json:"tracked_count"`
-			LastSeen     float64 `json:"last_seen,omitempty"`
-			SiteName     string  `json:"site_name,omitempty"`
+			DeviceCount  int                `json:"device_count"`
+			OnlineCount  int                `json:"online_count"`
+			TrackedCount int                `json:"tracked_count"`
+			LastSeen     float64            `json:"last_seen,omitempty"`
+			SiteName     string             `json:"site_name,omitempty"`
+			TimeToday    map[string]float64 `json:"time_today"`
+			Time7d       map[string]float64 `json:"time_7d"`
 		}
 		e.S.RLock()
 		out := []pOut{}
@@ -394,6 +400,9 @@ func (e *Engine) Handler() http.Handler {
 			if s := e.S.Sites[p.SiteID]; s != nil {
 				o.SiteName = s.Name
 			}
+			y, m, d := time.Now().Date()
+			midnight := float64(time.Date(y, m, d, 0, 0, 0, 0, time.Local).Unix())
+			o.TimeToday, o.Time7d = e.timeAtSites(p, midnight), e.timeAtSites(p, model.Now()-7*86400)
 			out = append(out, o)
 		}
 		e.S.RUnlock()

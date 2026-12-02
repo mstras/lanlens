@@ -1,11 +1,106 @@
-{"gateway":"10.20.0.1","networks":["10.20.0.0/24"],
- "hosts":[
-  {"mac":"00:00:0c:aa:bb:01","ip":"10.20.0.1"},
-  {"mac":"3c:22:fb:aa:bb:02","ip":"10.20.0.15","hostname":"Alexs-MacBook-Pro","self":true},
-  {"mac":"00:11:32:aa:00:03","ip":"10.20.0.20","hostname":"diskstation"},
-  {"mac":"30:05:5c:00:00:11","ip":"10.20.0.31","evidence":{"mdns":{"host":"BRN30055C.local","services":{"Brother MFC-L2750DW [_ipp._tcp]":{"type":"_ipp._tcp","port":631,"txt":{"ty":"Brother MFC-L2750DW series"}}}}}},
-  {"mac":"3a:44:55:66:77:88","ip":"10.20.0.77","hostname":"Alexs-Watch.local"},
-  {"mac":"00:1a:11:00:00:12","ip":"10.20.0.44"}
+{
+ "gateway": "10.20.0.1",
+ "networks": [
+  "10.20.0.0/24"
  ],
- "ports":{"00:11:32:aa:00:03":[{"port":22,"proto":"tcp","service":"ssh","product":"SSH-2.0-OpenSSH_8.2"},{"port":5000,"proto":"tcp","service":"upnp/synology"},{"port":5001,"proto":"tcp","service":"synology-https","product":"nginx"}]},
- "http":{"00:11:32:aa:00:03":[{"port":5001,"status":200,"title":"Synology DiskStation - DS920+","server":"nginx"}]}}
+ "hosts": [
+  {
+   "mac": "00:00:0c:aa:bb:01",
+   "ip": "10.20.0.1"
+  },
+  {
+   "mac": "3c:22:fb:aa:bb:02",
+   "ip": "10.20.0.15",
+   "hostname": "Alexs-MacBook-Pro",
+   "self": true
+  },
+  {
+   "mac": "00:11:32:aa:00:03",
+   "ip": "10.20.0.20",
+   "hostname": "diskstation"
+  },
+  {
+   "mac": "30:05:5c:00:00:11",
+   "ip": "10.20.0.31",
+   "evidence": {
+    "mdns": {
+     "host": "BRN30055C.local",
+     "services": {
+      "Brother MFC-L2750DW [_ipp._tcp]": {
+       "type": "_ipp._tcp",
+       "port": 631,
+       "txt": {
+        "ty": "Brother MFC-L2750DW series"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "mac": "3a:44:55:66:77:88",
+   "ip": "10.20.0.77",
+   "hostname": "Alexs-Watch.local"
+  },
+  {
+   "mac": "00:1a:11:00:00:12",
+   "ip": "10.20.0.44"
+  }
+ ],
+ "ports": {
+  "00:11:32:aa:00:03": [
+   {
+    "port": 22,
+    "proto": "tcp",
+    "service": "ssh",
+    "product": "SSH-2.0-OpenSSH_8.2"
+   },
+   {
+    "port": 5000,
+    "proto": "tcp",
+    "service": "upnp/synology"
+   },
+   {
+    "port": 5001,
+    "proto": "tcp",
+    "service": "synology-https",
+    "product": "nginx"
+   }
+  ],
+  "00:1a:11:00:00:12": [
+   {
+    "port": 554,
+    "proto": "tcp",
+    "service": "rtsp"
+   },
+   {
+    "port": 80,
+    "proto": "tcp",
+    "service": "http"
+   }
+  ]
+ },
+ "http": {
+  "00:11:32:aa:00:03": [
+   {
+    "port": 5001,
+    "status": 200,
+    "title": "Synology DiskStation - DS920+",
+    "server": "nginx"
+   }
+  ]
+ },
+ "internet": {
+  "down": false,
+  "latency_ms": 7.4,
+  "down_mbps": 912.5,
+  "up_mbps": 880.1,
+  "isp": "Metro Business Internet",
+  "public_ip": "198.51.100.7"
+ },
+ "security": {
+  "upnp": false,
+  "dns_hijack": false,
+  "nx_redirect": false
+ }
+}

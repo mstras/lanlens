@@ -9,6 +9,7 @@ import (
 
 	"github.com/mstras/lanlens/internal/ai"
 	"github.com/mstras/lanlens/internal/core"
+	"github.com/mstras/lanlens/internal/fp"
 	"github.com/mstras/lanlens/internal/scan"
 )
 
@@ -70,6 +71,8 @@ func Engine() core.Config {
 		AlertWatched:   Bool("ALERT_ON_WATCHED", true),
 		AlertIPChange:  Bool("ALERT_ON_IP_CHANGE", false),
 		AlertPerson:    Bool("ALERT_ON_PERSON", true),
+		SecurityEvery:  time.Duration(Float("SECURITY_CHECK_HOURS", 24) * float64(time.Hour)),
+		Webhooks:       List("WEBHOOK_URLS"),
 	}
 }
 
@@ -79,3 +82,15 @@ func Scanner() *scan.Scanner {
 }
 
 func Interval() time.Duration { return time.Duration(Int("SCAN_INTERVAL", 120)) * time.Second }
+
+// NetMonitor returns the internet-health monitor, or nil when NET_MONITOR=false.
+func NetMonitor() *fp.NetMonitor {
+	if !Bool("NET_MONITOR", true) {
+		return nil
+	}
+	return &fp.NetMonitor{
+		Interval:   time.Duration(Int("NET_CHECK_INTERVAL", 60)) * time.Second,
+		SpeedEvery: time.Duration(Float("SPEEDTEST_INTERVAL_HOURS", 6) * float64(time.Hour)),
+		SpeedURL:   Str("SPEEDTEST_URL", ""),
+	}
+}

@@ -52,7 +52,7 @@ func main() {
 		dir := agent.UserDir()
 		var err error
 		rt, err = agent.Start(agent.Options{
-			Dir: dir, Version: version, Interval: env.Interval(), Scanner: env.Scanner(), Engine: env.Engine(),
+			Dir: dir, Version: version, Interval: env.Interval(), Scanner: env.Scanner(), Engine: env.Engine(), Net: env.NetMonitor(),
 			ServiceInstalled: svc.Installed,
 			InstallService: func() error {
 				exe, err := os.Executable()

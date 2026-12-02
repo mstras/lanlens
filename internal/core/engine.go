@@ -43,6 +43,9 @@ type Config struct {
 	AlertWatched  bool
 	AlertIPChange bool
 	AlertPerson   bool
+
+	SecurityEvery time.Duration // automatic security checks per site (0 = off)
+	Webhooks      []string      // POST every event as JSON
 }
 
 // Executor runs a job on the machine attached to a site (locally or via the agent link).
@@ -66,9 +69,10 @@ type Engine struct {
 	DeleteSite  func(id string)                                // hub: drop agent link
 	ExtraStatus func() map[string]any                          // agent: hub link status
 
-	jobs   sync.Map // key -> *JobState
-	aiJobs sync.Map
-	aiMu   sync.Mutex
+	jobs    sync.Map // key -> *JobState
+	aiJobs  sync.Map
+	secJobs sync.Map // site -> running security check
+	aiMu    sync.Mutex
 }
 
 func New(cfg Config, s *store.Store) *Engine {
@@ -216,6 +220,7 @@ func (e *Engine) ApplySweep(siteID string, sw model.Sweep) {
 			}
 		}
 	}
+	netAlerts := e.applyNet(st, sw)
 	st.LastSeen = model.Now()
 	st.Networks, st.Gateway, st.Limited = sw.Networks, sw.Gateway, sw.Limited
 	st.LastScan = &model.ScanInfo{TS: ts, Duration: sw.Duration, Found: len(seen), Error: strings.Join(sw.Errors, "; ")}
@@ -223,6 +228,9 @@ func (e *Engine) ApplySweep(siteID string, sw model.Sweep) {
 	e.S.Touch()
 	e.S.Unlock()
 
+	for _, a := range netAlerts {
+		e.alert(a[0], a[1])
+	}
 	if len(newOnes) > 0 && e.Cfg.AlertNew {
 		e.alert(fmt.Sprintf("🆕 %d new device(s) at %s", len(newOnes), siteName), strings.Join(newOnes, "\n"))
 	}
@@ -583,8 +591,12 @@ func (e *Engine) Identify(site, mac string, portscanFirst bool) {
 	e.aiJobs.Store(k, &JobState{State: "done", Finished: model.Now()})
 }
 
-// Run starts background housekeeping: auto-identify, presence decay, pruning.
+// Run starts background housekeeping: auto-identify, presence decay, pruning, security checks.
 func (e *Engine) Run() {
+	go e.securityLoop()
+	if len(e.Cfg.Webhooks) > 0 {
+		e.S.OnEvent(e.webhook)
+	}
 	go func() {
 		time.Sleep(30 * time.Second)
 		n := 0
