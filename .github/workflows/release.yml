@@ -138,6 +138,15 @@ jobs:
           (cd cmd/lanlens-desktop && go-winres make --in winres/winres.json --arch amd64 --product-version "$SV" --file-version "$SV")
           CGO_ENABLED=1 go build -tags desktop -trimpath -ldflags "-s -w -H windowsgui -X main.version=$V" \
             -o dist/LANLens-Desktop-windows-amd64.exe ./cmd/lanlens-desktop
+      - name: Build the installer (Inno Setup)
+        shell: pwsh
+        env: { SV: "${{ needs.version.outputs.semver }}" }
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DAppVersion=$env:SV" packaging\windows\LANLens.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem dist
       - uses: actions/upload-artifact@v4
         with: { name: desktop-windows, path: dist/* }
 

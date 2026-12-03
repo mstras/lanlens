@@ -7,6 +7,17 @@ import (
 	"unsafe"
 )
 
+// appID matches the AppUserModelID on the installer's shortcuts, so the running window,
+// the Start menu entry and a pinned taskbar icon are one and the same app.
+const appID = "LANLens.Desktop"
+
+func init() {
+	p, err := syscall.UTF16PtrFromString(appID)
+	if err == nil {
+		syscall.NewLazyDLL("shell32.dll").NewProc("SetCurrentProcessExplicitAppUserModelID").Call(uintptr(unsafe.Pointer(p)))
+	}
+}
+
 // The icon itself is compiled into the .exe (winres/, resource ID 32512 = IDI_APPLICATION,
 // which webview uses for the window class). This also sets it on the window directly, so
 // the taskbar and Alt-Tab pick up crisp small and large sizes.

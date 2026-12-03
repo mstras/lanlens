@@ -25,6 +25,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/mstras/lanlens/internal/sysexec"
 )
 
 const releasesAPI = "https://api.github.com/repos/mstras/lanlens/releases/latest"
@@ -244,6 +246,7 @@ func (u *updater) install() (state, saved string, err error) {
 		}
 	} else if installedExe != "" {
 		if err := replaceExe(a, installedExe); err == nil {
+			noteInstalledVersion(r.Tag)
 			return "ready", "", nil
 		}
 	}
@@ -480,6 +483,21 @@ func waitForHandover() {
 	for i := 0; i < 30 && serviceRunning(); i++ {
 		time.Sleep(200 * time.Millisecond)
 	}
+}
+
+// noteInstalledVersion updates the version shown in Windows Settings > Apps when LANLens
+// was installed with the installer (per-user, key "LANLens_is1").
+func noteInstalledVersion(tag string) {
+	if runtime.GOOS != "windows" {
+		return
+	}
+	key := `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\LANLens_is1`
+	if sysexec.Command("reg", "query", key).Run() != nil {
+		return
+	}
+	v := strings.TrimPrefix(tag, "v")
+	_ = sysexec.Command("reg", "add", key, "/v", "DisplayVersion", "/d", v, "/f").Run()
+	_ = sysexec.Command("reg", "add", key, "/v", "DisplayName", "/d", "LANLens", "/f").Run()
 }
 
 func downloadsDir() string {

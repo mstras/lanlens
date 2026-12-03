@@ -75,6 +75,7 @@ Publish `http://<server-ip>:8484` through your reverse proxy (e.g. as `lanlens.e
 
 In the hub UI open **Sites → + Add site**, name it (e.g. `Office`) and copy the one-time token. Then, at that location, do one of:
 
+- **Installing on Windows**: run `LANLens-Setup-windows-amd64.exe` from the release. It installs for your user only (no admin prompt) into `%LOCALAPPDATA%\Programs\LANLens` and adds LANLens to the Start menu and to Settings → Apps for uninstalling. It can also add a desktop shortcut and open LANLens when you sign in. `LANLens-Desktop-windows-amd64.exe` is the same app as a single portable file.
 - **Desktop app** (Mac/Windows/Linux): open LANLens and click **Not linked to a hub** at the bottom of the sidebar, then paste the hub URL and token.
 - **Updates**: the desktop app checks GitHub for a new release when it opens and every 6 hours. When there is one, a banner offers **Update now**, which downloads it, checks its checksum, swaps it in place and restarts LANLens. If the app's folder isn't writable, the new version is saved to Downloads instead. You can also check from **Settings → App updates**.
 - **Headless** (a Pi, a NUC, a server):
@@ -170,7 +171,7 @@ go build ./cmd/lanlens                                   # CLI: hub + headless a
 CGO_ENABLED=1 go build -tags desktop ./cmd/lanlens-desktop  # desktop app (needs a native WebView)
 ```
 
-`.github/workflows/release.yml` builds the GHCR image (amd64/arm64), CLI binaries for 7 platforms, a universal macOS `LANLens.app`, Windows `LANLens.exe` and a Linux GTK build. To release: bump `VERSION`, add `docs/releases/vX.Y.Z.md`, and push to `main`. The workflow tags the version and publishes the release.
+`.github/workflows/release.yml` builds the GHCR image (amd64/arm64), CLI binaries for 7 platforms, a universal macOS `LANLens.app`, a Windows installer plus portable `LANLens.exe`, and a Linux GTK build. To release: bump `VERSION`, add `docs/releases/vX.Y.Z.md`, and push to `main`. The workflow tags the version and publishes the release.
 
 macOS builds are ad-hoc signed. The first launch needs right-click → Open, unless you add a Developer ID certificate and notarization to the workflow.
 
