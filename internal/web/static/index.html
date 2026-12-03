@@ -102,6 +102,8 @@ main{padding:14px 32px 48px}
 .toolbar{display:flex;gap:8px;padding:10px 32px 4px;flex-wrap:wrap;align-items:center}
 .toolbar input[type=search]{flex:1;min-width:220px;max-width:380px;padding-left:36px;background:var(--glass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238C99AE' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='m21 21-6-6'/%3E%3C/svg%3E") no-repeat 12px center/16px}
 .banner{margin:12px 32px 0;padding:11px 16px;border-radius:12px;border:1px solid var(--tint-amber);background:var(--tint-amber);display:flex;gap:12px;align-items:center;font-size:14px}
+.banner .actions{margin-left:auto}
+.banner.upd{border-color:var(--tint-coating);background:linear-gradient(90deg,var(--tint-coating),var(--tint-signal))}
 .banner.info{border-color:var(--tint-coating);background:var(--tint-coating)}
 .err{color:var(--flare);font-size:13.5px;padding:0 32px}
 .empty{color:var(--muted);text-align:center;padding:70px 20px}
@@ -313,6 +315,7 @@ m.addEventListener&&m.addEventListener("change",function(){applyTheme()});applyT
       <button class="primary admin" id="scanBtn" onclick="scanNow()"><svg class="ic"><use href="/icons.svg#i-radar-2"/></svg>Scan now</button></div>
   </div>
   <div id="banners"></div>
+  <div id="updBanner"></div>
   <div class="err" id="err"></div>
 
   <div id="vOverview"><main><div class="ov"><div class="lenses" id="lenses"></div><aside class="now" id="nowPanel"></aside></div></main></div>
@@ -853,6 +856,47 @@ function applyView(v){
 
 /* ---------- sign-in ---------- */
 let auth={enabled:false,user:null},timer=null;
+/* ---------- desktop app updates (only inside the desktop app, which provides these functions) ---------- */
+let upd=null,updTimer=null;
+const vshort=v=>String(v||"").replace(/^v/,"");
+function updLine(u){
+  if(u.error)return esc(u.error);
+  if(u.state==="ready")return `Version ${esc(vshort(u.latest))} is installed. Restart LANLens to start using it.`;
+  if(u.available)return `Version ${esc(vshort(u.latest))} is available. You have ${esc(vshort(u.current))}.`;
+  return `You're on the latest version (${esc(vshort(u.current))}).`}
+function startUpdates(){
+  if(!window.lanlensUpdateCheck||updTimer)return;
+  checkUpdate(false);updTimer=setInterval(()=>checkUpdate(false),6*3600e3)}
+async function checkUpdate(force,fromSettings){
+  if(!window.lanlensUpdateCheck)return;
+  if(fromSettings&&$("updSettings"))$("updSettings").innerHTML='<span class="spin"></span> Checking…';
+  try{upd=await window.lanlensUpdateCheck(!!force)}catch(e){upd={error:"Couldn't check for updates."}}
+  if(fromSettings&&upd.available){try{localStorage.removeItem("ll.updLater")}catch{}}
+  renderUpdate()}
+function updSnoozed(){try{const x=JSON.parse(localStorage.getItem("ll.updLater")||"null");return x&&x.v===upd.latest&&Date.now()-x.t<3*864e5}catch{return false}}
+function renderUpdate(){
+  if($("updSettings")&&upd)$("updSettings").innerHTML=updLine(upd);
+  const b=$("updBanner");if(!upd){b.innerHTML="";return}
+  const v=esc(vshort(upd.latest)),mb=upd.size?` (${(upd.size/1048576).toFixed(0)} MB)`:"";
+  let h="";
+  if(upd.state==="downloading")h=`<div class="banner upd"><span class="spin"></span><span>Downloading LANLens ${v}${mb}…</span></div>`;
+  else if(upd.state==="ready")h=`<div class="banner upd">${ic("circle-check")}<span><b>LANLens ${v} is installed.</b> Restart to start using it.</span>
+    <span class="actions"><button class="primary" onclick="restartApp()">${ic("refresh")}Restart now</button></span></div>`;
+  else if(upd.state==="saved")h=`<div class="banner upd">${ic("download")}<span><b>LANLens ${v} is in your Downloads folder.</b> LANLens can't replace itself where it's installed, so swap in the new copy yourself.</span>
+    <span class="actions"><button onclick="window.lanlensReveal(${esc(JSON.stringify(upd.saved_to))})">Show in folder</button></span></div>`;
+  else if(upd.available&&!updSnoozed())h=`<div class="banner upd">${ic("sparkles")}<span><b>LANLens ${v} is available.</b> You have ${esc(vshort(upd.current))}.</span>
+    <span class="actions">${upd.can_install?`<button class="primary" onclick="installUpdate()">${ic("download")}Update now${mb}</button>`:""}
+    <button onclick="window.lanlensOpenURL(upd.url)">${ic("external-link")}What's new</button>
+    <button class="ghost" onclick="snoozeUpdate()">Later</button></span></div>`;
+  b.innerHTML=h}
+function snoozeUpdate(){try{localStorage.setItem("ll.updLater",JSON.stringify({v:upd.latest,t:Date.now()}))}catch{};renderUpdate()}
+async function installUpdate(){
+  upd={...upd,state:"downloading"};renderUpdate();
+  try{upd=await window.lanlensUpdateInstall()}catch(e){upd={...upd,state:""};renderUpdate();toast("Update failed: "+(e&&e.message||e));return}
+  renderUpdate()}
+async function restartApp(){
+  try{await window.lanlensRestart()}catch(e){toast("Couldn't restart: "+(e&&e.message||e)+". Close and reopen LANLens.")}}
+
 async function boot(){
   try{auth=await api("/api/auth/me")}catch{auth={enabled:false}}
   if(auth.enabled&&!auth.user)return showAuth();
@@ -860,6 +904,7 @@ async function boot(){
   $("userChip").textContent=auth.enabled&&auth.user?auth.user+(auth.role==="viewer"?" (view only)":""):"";
   document.body.classList.toggle("ro",auth.enabled&&auth.role==="viewer");
   await load();
+  startUpdates();
   if(!timer)timer=setInterval(()=>{if(!document.hidden&&!$("authwrap").classList.contains("show"))load()},15000);
 }
 function showAuth(){
@@ -891,6 +936,9 @@ async function renderSettings(){
   let html=`<div class="setcard"><h3>Appearance</h3>
     <div class="seg" style="width:max-content">${[["system","Match system"],["light","Light"],["dark","Dark"]].map(([v,l])=>`<button class="${pref===v?"on":""}" onclick="setTheme('${v}')">${l}</button>`).join("")}</div>
     <div class="sub">System follows your computer's light/dark setting and switches automatically.</div></div>`;
+  if(window.lanlensUpdateCheck)html+=`<div class="setcard"><h3>App updates</h3>
+    <div id="updSettings" class="sub">${upd?updLine(upd):"Checking…"}</div>
+    <div class="actions"><button onclick="checkUpdate(true,true)">${ic("refresh")}Check for updates</button></div></div>`;
   if(auth.enabled&&auth.user){
     let users=[],tokens=[];try{users=await api("/api/users")}catch{};try{tokens=await api("/api/tokens")}catch{}
     const admin=auth.role!=="viewer";

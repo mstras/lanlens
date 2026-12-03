@@ -113,6 +113,8 @@ jobs:
           mkdir -p dist/LANLens.app/Contents/MacOS
           lipo -create -output dist/LANLens.app/Contents/MacOS/LANLens build/LANLens-arm64 build/LANLens-amd64
           sed "s/VERSION/${SV}/g" packaging/macos/Info.plist > dist/LANLens.app/Contents/Info.plist
+          mkdir -p dist/LANLens.app/Contents/Resources
+          cp packaging/icons/icon.icns dist/LANLens.app/Contents/Resources/LANLens.icns
           # Ad-hoc signature. For no Gatekeeper warning, import a Developer ID cert and notarize here.
           codesign --force --deep -s - dist/LANLens.app
           cd dist && ditto -c -k --keepParent LANLens.app LANLens-Desktop-macos-universal.zip
@@ -128,9 +130,12 @@ jobs:
         with: { go-version: "1.24" }
       - name: Build LANLens.exe
         shell: bash
-        env: { V: "${{ needs.version.outputs.tag }}" }
+        env: { V: "${{ needs.version.outputs.tag }}", SV: "${{ needs.version.outputs.semver }}" }
         run: |
           mkdir -p dist
+          # App icon (taskbar, Explorer, Alt-Tab) and version info, compiled into the .exe
+          go install github.com/tc-hib/go-winres@v0.3.3
+          (cd cmd/lanlens-desktop && go-winres make --in winres/winres.json --arch amd64 --product-version "$SV" --file-version "$SV")
           CGO_ENABLED=1 go build -tags desktop -trimpath -ldflags "-s -w -H windowsgui -X main.version=$V" \
             -o dist/LANLens-Desktop-windows-amd64.exe ./cmd/lanlens-desktop
       - uses: actions/upload-artifact@v4

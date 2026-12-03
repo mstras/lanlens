@@ -48,6 +48,7 @@ func main() {
 	url := "http://" + addr + "/"
 	var srv *http.Server
 	var rt *agent.Runtime
+	waitForHandover()
 	if !serviceRunning() {
 		dir := agent.UserDir()
 		var err error
@@ -94,6 +95,32 @@ func main() {
 	defer w.Destroy()
 	w.SetTitle("LANLens")
 	w.SetSize(1320, 860, webview.HintNone)
+	setWindowIcon(w.Window())
+
+	// Updates: the page polls these and shows a banner when a newer release is out.
+	up := newUpdater(version)
+	_ = w.Bind("lanlensUpdateCheck", up.Check)
+	_ = w.Bind("lanlensUpdateInstall", up.Install)
+	_ = w.Bind("lanlensOpenURL", openURL)
+	_ = w.Bind("lanlensReveal", func(p string) { reveal(p) })
+	_ = w.Bind("lanlensRestart", func() error {
+		// Start the new copy (it waits for the UI port), then free the port and quit.
+		if err := relaunch(); err != nil {
+			return err
+		}
+		go func() {
+			time.Sleep(150 * time.Millisecond)
+			if rt != nil { // save before the new copy loads the same data
+				rt.Close()
+				rt = nil
+			}
+			if srv != nil {
+				_ = srv.Close()
+			}
+			w.Dispatch(w.Terminate)
+		}()
+		return nil
+	})
 	w.Navigate(url)
 	w.Run()
 	if rt != nil {

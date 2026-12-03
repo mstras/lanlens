@@ -75,7 +75,8 @@ Publish `http://<server-ip>:8484` through your reverse proxy (e.g. as `lanlens.e
 
 In the hub UI open **Sites → + Add site**, name it (e.g. `Office`) and copy the one-time token. Then, at that location, do one of:
 
-- **Desktop app** (Mac/Windows/Linux): open LANLens and click **Standalone · connect to hub**, then paste the hub URL and token.
+- **Desktop app** (Mac/Windows/Linux): open LANLens and click **Not linked to a hub** at the bottom of the sidebar, then paste the hub URL and token.
+- **Updates**: the desktop app checks GitHub for a new release when it opens and every 6 hours. When there is one, a banner offers **Update now**, which downloads it, checks its checksum, swaps it in place and restarts LANLens. If the app's folder isn't writable, the new version is saved to Downloads instead. You can also check from **Settings → App updates**.
 - **Headless** (a Pi, a NUC, a server):
   ```bash
   lanlens agent --hub https://lanlens.example.com --token lle_…
