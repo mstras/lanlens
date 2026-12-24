@@ -177,4 +177,4 @@ macOS builds are ad-hoc signed. The first launch needs right-click → Open, unl
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © 2026 Michael Strasser.
