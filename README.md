@@ -177,4 +177,4 @@ macOS builds are ad-hoc signed. The first launch needs right-click → Open, unl
 
 ## License
 
-[MIT](LICENSE) © 2026 Michael Strasser.
+Copyright © 2026 Michael Strasser. All rights reserved. The source code is published for viewing only: it may not be used, copied, modified, hosted or redistributed without written permission. See [LICENSE](LICENSE). Versions released before December 23, 2026 were published under the MIT license. Bundled fonts and icons keep their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
